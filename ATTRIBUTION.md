@@ -1,41 +1,64 @@
 # Attribution
 
-Non-code assets inherited from EffectCraft and added by EffectStrike, with their author, source and licence. Each file listed here also has
-a `<file>.attribution` sidecar with full details. The rules are in [AGENTS.md](AGENTS.md) §1: no Adobe
-iconography, images or other Adobe assets; open licences plus the first-party PWDS mark exception; every asset attributed.
+Non-code assets inherited from EffectCraft (`storytold/effectcraft@7bbc768641a88f9f96b580aa67be86565507f612`) and added by EffectStrike, with their author, source and licence. Each repository file listed here also has
+a `<file>.attribution` sidecar with full details: no Adobe iconography, images or other Adobe assets; open licences plus the first-party PWDS mark exception; every asset attributed.
 `cargo xtask assets` checks that this index and the sidecars cover every asset in the repository.
+The complete licence texts and copyright notices for the bundled fonts, including the fonts embedded
+by the pinned egui dependency, are reproduced in [`NOTICE`](NOTICE), which every package ships; the
+`assets/fonts/OFL-*.txt` files are the upstream copies kept beside the fonts.
+
+## Windows file operations
+
+[`winx` 0.36.5](https://crates.io/crates/winx/0.36.5) by Jakub Konka and Dan Gohman
+is used under Apache-2.0 WITH LLVM-exception for directory cleanup by handle.
+See [`NOTICE`](NOTICE) and [`LICENSE-APACHE`](LICENSE-APACHE).
+
+## Unix file operations
+
+[`rustix` 1.1.6](https://crates.io/crates/rustix/1.1.6) by Dan Gohman, Jakub Konka and contributors
+is used under the MIT licence for directory-relative export cleanup. See [`NOTICE`](NOTICE).
+
+## JPEG encoder
+
+[`jpeg-encoder` 0.7.1](https://crates.io/crates/jpeg-encoder/0.7.1) by Volker Ströbel is
+used through `craft-image-codecs` under the MIT and IJG licences. See [`NOTICE`](NOTICE)
+for the copyright notices and terms. This software is based in part on the work of the Independent JPEG Group.
+
+## Bundled dependency fonts
+
+These fonts are embedded by the pinned egui dependency (epaint_default_fonts 0.37 at
+`6d518fc799681571963842f95b55a6b68431b15a`); no font file is added to this repository.
+egui-icons is always embedded, `default_fonts` adds Ubuntu Light and Hack, and
+`monochrome_emoji_fonts` adds Noto Emoji and emoji-icon-font. The complete copyright notices
+and licence texts are in [`NOTICE`](NOTICE).
+
+| Asset | Author | Source | Licence |
+|---|---|---|---|
+| `epaint_default_fonts/fonts/egui-icons.ttf` | John Slegers (emoji-icon-font) | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/egui-icons.txt; original https://github.com/jslegers/emoji-icon-font | MIT (complete copyright and permission text in `NOTICE`) |
+| `epaint_default_fonts/fonts/emoji-icon-font.ttf` | John Slegers | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/emoji-icon-font-mit-license.txt; original https://github.com/jslegers/emoji-icon-font | MIT (complete copyright and permission text in `NOTICE`) |
+| `epaint_default_fonts/fonts/NotoEmoji-Regular.ttf` | Google Inc. (The Noto Project Authors) | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/OFL.txt | OFL-1.1 (complete text in `NOTICE`) |
+| `epaint_default_fonts/fonts/Ubuntu-Light.ttf` | Canonical Ltd. and Dalton Maag | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/UFL.txt | Ubuntu Font Licence 1.0 (complete text in `NOTICE`) |
+| `epaint_default_fonts/fonts/Hack-Regular.ttf` | Source Foundry Authors; Bitstream Inc. | https://github.com/storytold/egui/blob/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts/Hack-Regular.txt; original https://github.com/source-foundry/Hack | MIT AND Bitstream-Vera (complete texts in `NOTICE`) |
 
 ## Asset files
 
 | Asset | Author | Source | Licence |
 |---|---|---|---|
-| `docs/images/effectstrike-editor-windows2025-20261023.png` | EffectStrike contributors | [Successful hosted run 40019682910](https://github.com/Gerbzz/EffectStrike/actions/runs/40019682910), source `2ace3b77272434b4ff65635c1025105913f26862`; unmodified provenance-listed native frame | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
-| `assets/branding/EffectStrike-logo.svg` | EffectStrike contributors (original vector artwork) | Original work; see `assets/branding/EffectStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
-| `assets/branding/EffectStrike-logo.png` | EffectStrike contributors (original vector artwork) | Original work; see `assets/branding/EffectStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
 | `assets/fonts/Inter-Regular.ttf` | The Inter Project Authors | https://github.com/rsms/inter | OFL-1.1 (`assets/fonts/OFL-Inter.txt`) |
 | `assets/fonts/Inter-Medium.ttf` | The Inter Project Authors | https://github.com/rsms/inter | OFL-1.1 (`assets/fonts/OFL-Inter.txt`) |
 | `assets/fonts/Inter-SemiBold.ttf` | The Inter Project Authors | https://github.com/rsms/inter | OFL-1.1 (`assets/fonts/OFL-Inter.txt`) |
 | `assets/fonts/Inter-Bold.ttf` | The Inter Project Authors | https://github.com/rsms/inter | OFL-1.1 (`assets/fonts/OFL-Inter.txt`) |
 | `assets/fonts/Inter-Italic.ttf` | The Inter Project Authors | https://github.com/rsms/inter | OFL-1.1 (`assets/fonts/OFL-Inter.txt`) |
 | `assets/fonts/NotoSerif-Regular.ttf` | The Noto Project Authors | https://github.com/notofonts/latin-greek-cyrillic | OFL-1.1 (`assets/fonts/OFL-NotoSerif.txt`) |
+| `assets/fonts/NotoSansSymbols2-Regular.ttf` | The Noto Project Authors | https://github.com/notofonts/symbols | OFL-1.1 (`assets/fonts/OFL-NotoSansSymbols2.txt`) |
 | `assets/fonts/JetBrainsMono-Regular.ttf` | The JetBrains Mono Project Authors | https://github.com/JetBrains/JetBrainsMono | OFL-1.1 (`assets/fonts/OFL-JetBrainsMono.txt`) |
-| `apps/effectcraft-web/web/favicon.svg` | EffectCraft contributors | Original work: web app icon, a copy of `assets/app-icon/effectcraft-small.svg` (the unicorn app icon) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `packaging/macos/dmg/background.svg` | @XusBadia | Original work: macOS DMG Finder window background, derived from the EffectCraft app icon (`assets/app-icon/effectcraft.svg`); rendered to a TIFF by `packaging/macos/package.sh` at package time | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
-| `assets/app-icon/effectcraft-1024.png` | EffectCraft contributors | Original work: effectCraft app icon, 1024 px (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-macos-512.png` | EffectCraft contributors | Original work: effectCraft runtime Dock icon (macOS) (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-small.svg` | EffectCraft contributors | Original work: effectCraft app icon, light vector (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft.icns` | EffectCraft contributors | Original work: effectCraft macOS app icon (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft.ico` | EffectCraft contributors | Original work: effectCraft Windows app icon (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft.svg` | EffectCraft contributors | Original work: effectCraft app icon, master vector (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/128x128/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 128x128 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/16x16/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 16x16 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/24x24/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 24x24 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/256x256/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 256x256 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/32x32/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 32x32 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/48x48/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 48x48 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/512x512/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 512x512 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 64x64 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/scalable/apps/ai.storyteller.effectcraft.svg` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor scalable (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
+| `apps/effectcraft-web/web/favicon.svg` | EffectStrike contributors (original vector artwork) | Copy of `assets/branding/EffectStrike-logo.svg`; see `assets/branding/EffectStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `packaging/macos/dmg/background.svg` | @XusBadia | Original work: macOS DMG Finder window background, inherited from EffectCraft | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/EffectStrike-logo.svg` | EffectStrike contributors (original vector artwork) | Original work; see `assets/branding/EffectStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/EffectStrike-logo.png` | EffectStrike contributors (original vector artwork) | Original work; see `assets/branding/EffectStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/icons/EffectStrike.ico` | EffectStrike contributors | Derived from `assets/branding/EffectStrike-logo.png`; see `assets/branding/icons/provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/icons/EffectStrike.iconset/*` | EffectStrike contributors | Derived from `assets/branding/EffectStrike-logo.png`; see `assets/branding/icons/provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/icons/hicolor/*` | EffectStrike contributors | Derived from `assets/branding/EffectStrike-logo.png` and `EffectStrike-logo.svg`; see `assets/branding/icons/provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
 | `crates/lottie/tests/fixtures/bouncing-ball.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (bouncing ball, eased position keys) | MIT OR Apache-2.0 |
 | `crates/lottie/tests/fixtures/shapes-gradient.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (star, rectangle, gradient fill, dashed stroke, trim paths) | MIT OR Apache-2.0 |
 | `crates/lottie/tests/fixtures/precomp-matte-text.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (precomp, track matte, parented text) | MIT OR Apache-2.0 |
@@ -47,9 +70,27 @@ iconography, images or other Adobe assets; open licences plus the first-party PW
 | `crates/model/tests/fixtures/cube.obj` | EffectCraft contributors | Original work: Wavefront OBJ test fixture (unit cube, two materials) | MIT OR Apache-2.0 |
 | `crates/model/tests/fixtures/cube.mtl` | EffectCraft contributors | Original work: MTL test fixture (materials of cube.obj) | MIT OR Apache-2.0 |
 
+Three small After Effects test projects of `crates/aep` are in this repository: `crates/aep/tests/fixtures/synthetic.aep` (original work, made with After Effects 2026 from own data, working space None, the embedded colour profile removed; MIT OR Apache-2.0, with its `.attribution` sidecar), `crates/aep/tests/fixtures/ai-mask-3099.aep` (original work, made with After Effects 2026 from four hand-written one-page PDFs named `.ai`, footage paths and host name neutralised, the embedded colour profiles replaced by stubs made with `crates/aep/examples/stubicc.rs`; MIT OR Apache-2.0, with its `.attribution` sidecar) and `crates/aep/tests/fixtures/text-synthetic.aep` (original work, made with After Effects 2026 by script from own data, working space None, no colour profile embedded, nothing changed after the save; MIT OR Apache-2.0, with its `.attribution` sidecar). The other After Effects test projects of `crates/aep` are not in this repository. They are original work of an EffectCraft contributor, generated with After Effects 2026 as own test data (MIT OR Apache-2.0, each file with its `.attribution` sidecar); they are in [storytold/effectcraft-corpus](https://github.com/storytold/effectcraft-corpus) with their sidecars, fetched by `cargo xtask aep-corpus` (commit-pinned, SHA-256-verified), and the tests read them only from the folder named by `EFFECTCRAFT_AEP_FIXTURES` (opt-in). Their embedded colour profiles are replaced by stubs made with `crates/aep/examples/stubicc.rs` (a header and a description, no colour data), so no vendor profile data is in them.
+
 ## Screenshots
 
-The upstream interface screenshots were removed because they show the original application's branding. This fork has not yet produced verified interface screenshots.
+Upstream EffectCraft screenshots were removed because they show the original application's branding. Retained EffectStrike hosted verification captures:
+
+| Asset | Author | Source | Licence |
+|---|---|---|---|
+| `docs/images/effectstrike-editor-windows2025-20261023.png` | EffectStrike contributors | [Successful hosted run 40019682910](https://github.com/Gerbzz/EffectStrike/actions/runs/40019682910), source `2ace3b77272434b4ff65635c1025105913f26862` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `docs/images/effectstrike-home-ubuntu24.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted run 38717418028](https://github.com/Gerbzz/EffectStrike/actions/runs/38717418028), commit `11ffad2` | App UI: MIT OR Apache-2.0; embedded PWDS mark: `LicenseRef-PWDS-Brand` |
+| `docs/images/effectstrike-home-ubuntu24-cropped.png` | EffectStrike contributors; captured for Gerbzz | Pixel-exact crop of the Ubuntu Home capture above | App UI: MIT OR Apache-2.0; embedded PWDS mark: `LicenseRef-PWDS-Brand` |
+| `docs/images/effectstrike-editor-windows2025.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted Windows run 38753532962](https://github.com/Gerbzz/EffectStrike/actions/runs/38753532962), commit `d4a2b76` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-editor-windows2025-cropped.png` | EffectStrike contributors; captured for Gerbzz | Pixel-exact crop of the Windows editor capture above | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-editor-baseline-windows2025.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted Windows probe 38957719951](https://github.com/Gerbzz/EffectStrike/actions/runs/38957719951), commit `76ecce7` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-editor-blur-windows2025.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted Windows probe 38957719951](https://github.com/Gerbzz/EffectStrike/actions/runs/38957719951), commit `76ecce7` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-editor-blur-expression-windows2025.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted Windows probe 38957719951](https://github.com/Gerbzz/EffectStrike/actions/runs/38957719951), commit `76ecce7` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-synthetic-render.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-synthetic-render-windows2025.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-effect-before.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-effect-after.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-expression-after.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
 
 ## Code-drawn assets (original work, MIT OR Apache-2.0)
 
@@ -58,19 +99,21 @@ The upstream interface screenshots were removed because they show the original a
 - Built-in project templates (Lower Third, Title Card, Logo Reveal, Kinetic Type, Social Square, Vertical Story,
   Slideshow, 3D Text Orbit) built from engine commands, and their thumbnails rendered by our own renderer:
   `crates/engine/src/templates.rs`.
-- Text animator presets (Typewriter, Fade Up Characters, Bounce In Words, Tracking In, Scramble, Blur In, Jitter,
+- Text animator presets (Typewriter, Typewriter with Blinking Cursor, Fade Up Characters, Bounce In Words, Tracking In, Scramble, Blur In, Jitter,
   Drop In Lines): `crates/engine/presets/text_animators.json` (sidecar `.attribution`).
 - Transition animation presets (23: wipes, clock and fan reveals, blinds, dissolves, card flips, CC wipes, fades):
   `crates/engine/presets/transitions.json` (sidecar `.attribution`).
 - Backgrounds animation presets (23: drifting gradients, fog, cloud and smoke, plasma and magma, cells and crystals, scrolling grids
   and checks, pulse rings, bokeh, light sweep): `crates/engine/presets/backgrounds.json` (sidecar `.attribution`).
+- Behaviors animation presets (22: wiggle, shake, float, orbit, bounce, drift, pendulum, spin, pulse, heartbeat, blink, strobe, flicker):
+  `crates/engine/presets/behaviors.json` (sidecar `.attribution`).
 - Sample scripts (File ▸ Scripts) and ScriptUI panel: `crates/engine/scripts/Rename Layers.jsx`,
   `crates/engine/scripts/Sort Layers by In Point.jsx`, `crates/engine/scripts/Create Null at Selected Layers.jsx`,
   `crates/engine/scripts/Render Queue Batch.jsx`, `crates/engine/scripts/ScriptUI Panels/Layer Tools.jsx`
   (sidecars `.attribution`).
 - Bundled extension (ScriptUI panel) with its twelve built-in ease presets:
   `extensions/scriptui-panels/Ease Presets.jsx` (sidecar `.attribution`).
-- Example effect plug-in: `examples/plugins/posterize-bands` (plug-in API v1, WebAssembly).
+- Example effect plug-in: `examples/plugins/posterize-bands` (WebAssembly ABI 1).
 
 ## Trained models (optional downloads, not bundled)
 
@@ -100,27 +143,47 @@ configuration from these Apache-2.0 projects:
 - `crates/segment/src/mobilesam.rs` follows the MobileSAM, TinyViT and Segment Anything
   architectures and their Apache-2.0 reference code.
 
+## Frozen matte regression fixture
+
+| Asset | Author | Source | Licence |
+|---|---|---|---|
+| `crates/engine/src/tests/fixtures/analysed-0.24.ecproj` | arnav-hiwarkar | Original work, synthetic project keyed by EffectCraft 0.24.1 | MIT OR Apache-2.0 |
+| `crates/engine/src/tests/fixtures/object-matte-0.22.ecproj` | lisn0 | Original work, synthetic project saved by EffectCraft 0.22.0 | MIT OR Apache-2.0 |
+| `crates/engine/src/tests/fixtures/tracked-0.22.ecproj` | arnav-hiwarkar | Original work, synthetic project saved by EffectCraft 0.22.0 | MIT OR Apache-2.0 |
+
 ## First-party brand mark in EffectStrike
 
-The upstream ArtCraft marks were removed. The existing PWDS company mark is not covered by
-the software licence; see [`assets/branding/LICENSE-brand.txt`](assets/branding/LICENSE-brand.txt).
+The upstream ArtCraft marks (`docs/brand/*`) and upstream unicorn app icons (`assets/app-icon/*`) were removed. The approved PWDS company mark is not covered by the open-source software licence; see [`assets/branding/LICENSE-brand.txt`](assets/branding/LICENSE-brand.txt).
 
 | File | Author | Source | Licence |
 |---|---|---|---|
-| `assets/branding/PWDS-logo.png` | Pro WebDev Solutions | [Existing approved Strike suite asset](https://github.com/Gerbzz/PWDS-Strike-Launcher/blob/main/assets/branding/PWDS-logo.png), Git blob `e6478d3dff4406c57679126e63c40282774fe843` | `LicenseRef-PWDS-Brand` (`assets/branding/LICENSE-brand.txt`) |
-
-## Hosted verification images
-
-| File | Author | Source | Licence |
-|---|---|---|---|
-| `docs/images/effectstrike-home-ubuntu24.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted run 38717418028](https://github.com/Gerbzz/EffectStrike/actions/runs/38717418028), commit `11ffad2` | App UI: MIT OR Apache-2.0; embedded PWDS mark: `LicenseRef-PWDS-Brand` |
-| `docs/images/effectstrike-home-ubuntu24-cropped.png` | EffectStrike contributors; captured for Gerbzz | Pixel-exact application-window crop `(32, 64, 1216, 672)` of the retained full Ubuntu capture above | App UI: MIT OR Apache-2.0; embedded PWDS mark: `LicenseRef-PWDS-Brand` |
-| `docs/images/effectstrike-synthetic-render.png` | EffectStrike contributors; generated by `scripts/ci_synthetic_render.py` | [Green hosted run 38717418028](https://github.com/Gerbzz/EffectStrike/actions/runs/38717418028), commit `11ffad2` | MIT OR Apache-2.0 |
-| `docs/images/effectstrike-editor-windows2025.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted Windows run 38753532962](https://github.com/Gerbzz/EffectStrike/actions/runs/38753532962), commit `d4a2b76` | MIT OR Apache-2.0 |
-| `docs/images/effectstrike-editor-windows2025-cropped.png` | EffectStrike contributors; captured for Gerbzz | Pixel-exact application-window crop `(8, 8, 1024, 720)` of the retained full Windows capture above | MIT OR Apache-2.0 |
-| `docs/images/effectstrike-synthetic-render-windows2025.png` | EffectStrike contributors; generated by `scripts/ci_synthetic_render.py` | [Green hosted Windows run 38753532962](https://github.com/Gerbzz/EffectStrike/actions/runs/38753532962), commit `d4a2b76` | MIT OR Apache-2.0 |
-| `docs/images/effectstrike-effect-before.png` | EffectStrike contributors; generated by `scripts/ci_synthetic_render.py` | [Green hosted Ubuntu run 38949302469](https://github.com/Gerbzz/EffectStrike/actions/runs/38949302469), commit `8a67d4a` | MIT OR Apache-2.0 |
-| `docs/images/effectstrike-effect-after.png` | EffectStrike contributors; generated by `scripts/ci_synthetic_render.py` | [Green hosted Ubuntu run 38949302469](https://github.com/Gerbzz/EffectStrike/actions/runs/38949302469), commit `8a67d4a` | MIT OR Apache-2.0 |
-| `docs/images/effectstrike-expression-after.png` | EffectStrike contributors; generated by `scripts/ci_synthetic_render.py` | [Green hosted Ubuntu run 38949302469](https://github.com/Gerbzz/EffectStrike/actions/runs/38949302469), commit `8a67d4a` | MIT OR Apache-2.0 |
+| `assets/branding/PWDS-logo.png` | Pro WebDev Solutions | [Approved Strike suite asset](https://github.com/Gerbzz/PWDS-Strike-Launcher/blob/main/assets/branding/PWDS-logo.png), Git blob `e6478d3dff4406c57679126e63c40282774fe843` | `LicenseRef-PWDS-Brand` (`assets/branding/LICENSE-brand.txt`) |
 
 - Appearance theme previews, drawn procedurally from original shapes: `crates/ui-egui/src/panels/settings.rs` (original work, MIT OR Apache-2.0).
+
+## Synthetic test audio
+
+| Asset | Author | Source | Licence |
+|---|---|---|---|
+| `crates/media/tests/fixtures/pce61-ffmpeg.aac-fixture` | Dylan M. Taylor | Original sine waves; reproducible recipe in `crates/media/tests/fixtures/README.md` | MIT OR Apache-2.0 |
+| `crates/media/tests/fixtures/monochrome-av1.mkv` | Terra854 | Original grayscale ramps from `crates/media/tests/fixtures/generate-monochrome-av1.sh` | MIT OR Apache-2.0 |
+
+## Native footage recovery
+
+The native recovery reader uses [libc](https://github.com/rust-lang/libc) on Unix.
+On Windows it checks file identity with [winapi-util](https://github.com/BurntSushi/winapi-util) (MIT).
+Confined automation opens files through [cap-std and cap-primitives](https://github.com/bytecodealliance/cap-std).
+Their dependencies include [ambient-authority](https://github.com/sunfishcode/ambient-authority),
+[fs-set-times](https://github.com/bytecodealliance/fs-set-times), [io-extras](https://github.com/sunfishcode/io-extras),
+[io-lifetimes](https://github.com/sunfishcode/io-lifetimes), [ipnet](https://github.com/krisprice/ipnet),
+[maybe-owned](https://github.com/rustonaut/maybe-owned) and [rustix-linux-procfs](https://github.com/sunfishcode/rustix-linux-procfs).
+These crates are used under Apache-2.0. On Windows, [winx](https://github.com/sunfishcode/winx) uses
+Apache-2.0 WITH LLVM-exception. See [NOTICE](NOTICE) and [LICENSE-APACHE](LICENSE-APACHE).
+
+## Audio output
+
+Every desktop build uses [Storytold’s CPAL 0.18.2 fork](https://github.com/storytold/cpal/tree/46a1628163deed5c3304e042897cf061df6e6ab1) (Apache-2.0) for audio output. Only the FreeBSD build also uses the [pulseaudio 0.3.2 client](https://crates.io/crates/pulseaudio/0.3.2) (MIT), which the fork's FreeBSD backend needs. The licences of both are in `NOTICE`.
+
+## JPEG encoding
+
+FilmCraft's still reader, which EffectCraft builds in, uses craft-libs' `craft-image-codecs`, which builds in [jpeg-encoder 0.7.1](https://crates.io/crates/jpeg-encoder/0.7.1) ((MIT OR Apache-2.0) AND IJG), unmodified. Its IJG-derived parts are based in part on the work of the Independent JPEG Group; the licence texts are in `NOTICE`.

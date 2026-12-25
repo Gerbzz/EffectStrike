@@ -1,15 +1,14 @@
-//! PDF objects (ISO 32000-1 §7.2–7.5): the lexer, the object model, stream filters and the
-//! indirect-object table.
-//!
-//! The table is built by scanning the file for `n g obj` headers (later definitions win, as
-//! incremental updates do) and by unpacking object streams, so damaged or rewritten
-//! cross-reference sections do not matter.
+//! Local object model, content-stream lexer and stream filters. Document objects are read
+//! through the shared parser in `read`; the local lexer remains for content operators and
+//! PostScript-related data.
 
 use std::collections::HashMap;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Obj {
     Null,
+    /// A child list lost to parser recovery, distinct from an explicit PDF null.
+    OmittedKids,
     Bool(bool),
     Num(f64),
     Name(String),
@@ -81,6 +80,113 @@ impl<'a> Lexer<'a> {
                 }
             } else {
                 break;
+            }
+        }
+    }
+
+    /// Did this dictionary contain a top-level compound value under `key`?
+    /// Recovery can omit such an entry. Skip nested values and strings whole,
+    /// without allocating or descending recursively into the omitted value.
+    pub(super) fn has_compound_entry(data: &'a [u8], key: &[u8]) -> bool {
+        let Some(body) = data.strip_prefix(b"<<") else { return false };
+        let mut lexer = Self::new(body, 0);
+        loop {
+            lexer.skip_ws();
+            match body.get(lexer.pos) {
+                None | Some(b'>') => return false,
+                Some(b'/') => {
+                    lexer.pos += 1;
+                    if name_bytes(lexer.word()).eq(key.iter().copied()) && lexer.at_compound() {
+                        return true;
+                    }
+                }
+                Some(_) if lexer.at_compound() => lexer.skip_compound(),
+                Some(_) => lexer.skip_scalar(),
+            }
+        }
+    }
+
+    /// Whether the next token opens an array or a dictionary (skipping white space first).
+    pub fn at_compound(&mut self) -> bool {
+        self.skip_ws();
+        match self.data.get(self.pos) {
+            Some(b'[') => true,
+            Some(b'<') => self.data.get(self.pos + 1) == Some(&b'<'),
+            _ => false,
+        }
+    }
+
+    /// Skip the array or dictionary at the current position (see [`Lexer::at_compound`]) as
+    /// [`Lexer::next`] would read it, without building it: for readers that have no use for one
+    /// and must not allocate a vector per element of a hostile stream.
+    pub fn skip_compound(&mut self) {
+        let mut open = 0usize;
+        loop {
+            self.skip_ws();
+            match self.data.get(self.pos) {
+                None => return,
+                Some(b'[') => {
+                    open += 1;
+                    self.pos += 1;
+                }
+                Some(b'<') if self.data.get(self.pos + 1) == Some(&b'<') => {
+                    open += 1;
+                    self.pos += 2;
+                }
+                Some(b']') | Some(b'>') if self.data[self.pos] == b']' || self.data.get(self.pos + 1) == Some(&b'>') => {
+                    open = open.saturating_sub(1);
+                    self.pos += if self.data[self.pos] == b']' { 1 } else { 2 };
+                    if open == 0 {
+                        return;
+                    }
+                }
+                // Anything else is one token (a string, name, number or word), passed over
+                // without building it.
+                Some(_) => self.skip_scalar(),
+            }
+        }
+    }
+
+    /// Pass over one token that is not an array or dictionary bracket, as [`Lexer::next`] reads
+    /// it but without building its value.
+    fn skip_scalar(&mut self) {
+        let Some(&c) = self.data.get(self.pos) else { return };
+        match c {
+            b'(' => {
+                // A literal string: balanced parentheses, a backslash escapes the next byte.
+                let mut depth = 0usize;
+                while let Some(&d) = self.data.get(self.pos) {
+                    self.pos += 1;
+                    match d {
+                        b'\\' => self.pos += 1,
+                        b'(' => depth += 1,
+                        b')' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                self.pos = self.pos.min(self.data.len());
+            }
+            b'<' => {
+                // A hexadecimal string.
+                while self.data.get(self.pos).is_some_and(|d| *d != b'>') {
+                    self.pos += 1;
+                }
+                self.pos = (self.pos + 1).min(self.data.len());
+            }
+            b'/' => {
+                self.pos += 1;
+                self.word();
+            }
+            b']' | b'{' | b'}' | b')' | b'>' => self.pos += 1,
+            _ => {
+                if self.word().is_empty() {
+                    self.pos += 1;
+                }
             }
         }
     }
@@ -191,7 +297,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// `n g R` after a number inside arrays and dictionaries.
-    fn maybe_ref(&mut self, v: Obj) -> Obj {
+    pub(super) fn maybe_ref(&mut self, v: Obj) -> Obj {
         let Obj::Num(n) = v else { return v };
         if n.fract() != 0.0 || n < 0.0 {
             return v;
@@ -269,7 +375,7 @@ impl<'a> Lexer<'a> {
     }
 }
 
-fn hexv(c: u8) -> u8 {
+pub(crate) fn hexv(c: u8) -> u8 {
     match c {
         b'0'..=b'9' => c - b'0',
         b'a'..=b'f' => c - b'a' + 10,
@@ -278,19 +384,26 @@ fn hexv(c: u8) -> u8 {
     }
 }
 
-fn decode_name(w: &[u8]) -> String {
-    let mut out = vec![];
+/// The bytes of a name token (after its `/`), with `#xx` escapes decoded.
+pub(crate) fn name_bytes(w: &[u8]) -> impl Iterator<Item = u8> {
     let mut i = 0;
-    while i < w.len() {
-        if w[i] == b'#' && w.get(i + 1).is_some_and(u8::is_ascii_hexdigit) && w.get(i + 2).is_some_and(u8::is_ascii_hexdigit) {
-            out.push((hexv(w[i + 1]) << 4) | hexv(w[i + 2]));
-            i += 3;
-        } else {
-            out.push(w[i]);
-            i += 1;
+    std::iter::from_fn(move || {
+        let c = *w.get(i)?;
+        match (c, w.get(i + 1), w.get(i + 2)) {
+            (b'#', Some(&hi), Some(&lo)) if hi.is_ascii_hexdigit() && lo.is_ascii_hexdigit() => {
+                i += 3;
+                Some((hexv(hi) << 4) | hexv(lo))
+            }
+            _ => {
+                i += 1;
+                Some(c)
+            }
         }
-    }
-    String::from_utf8_lossy(&out).into_owned()
+    })
+}
+
+fn decode_name(w: &[u8]) -> String {
+    String::from_utf8_lossy(&name_bytes(w).collect::<Vec<_>>()).into_owned()
 }
 
 pub fn parse_num(w: &[u8]) -> Option<f64> {
@@ -302,7 +415,7 @@ pub fn parse_num(w: &[u8]) -> Option<f64> {
     s.parse::<f64>().ok().or_else(|| s.trim_start_matches(['+', '-']).parse::<f64>().ok().map(|v| if s.starts_with('-') { -v } else { v }))
 }
 
-// ------------------------------------------------------------------ filters
+// filters
 
 /// The most bytes one stream filter may decode to. Deflate expands up to about 1000:1, so
 /// unbounded, a few MB of PDF ask for gigabytes and a failed allocation aborts the process. The
@@ -312,11 +425,10 @@ pub fn parse_num(w: &[u8]) -> Option<f64> {
 /// growing buffer can reserve about twice the limit.
 const MAX_INFLATED: usize = if cfg!(target_pointer_width = "32") { 256 << 20 } else { 1 << 30 };
 
-/// The tighter bound for object streams, which [`File::parse`] decodes eagerly (all of them,
-/// before any page is chosen). They hold only other objects' dictionaries, arrays, numbers and
-/// strings, so real ones are far smaller; PdfCraft uses 256 MiB for the object and
-/// cross-reference streams it decodes while loading. A quarter on 32-bit targets, as above.
-const MAX_OBJECT_STREAM: usize = if cfg!(target_pointer_width = "32") { 64 << 20 } else { 256 << 20 };
+/// The bound for ordinary object/xref streams and malformed object-stream recovery.
+/// The shared parser receives this immutable limit when the document is opened;
+/// 32-bit targets retain the app's quarter-sized limit.
+pub(crate) const MAX_OBJECT_STREAM: usize = if cfg!(target_pointer_width = "32") { 64 << 20 } else { 256 << 20 };
 
 /// Decode a stream's data through its `/Filter` chain. Unknown filters (images: DCT, JPX, CCITT,
 /// JBIG2) give `None`.
@@ -426,12 +538,6 @@ fn ascii_hex(data: &[u8], max: usize) -> Option<Vec<u8>> {
         out.push(h << 4);
     }
     Some(out)
-}
-
-pub fn ascii85(data: &[u8]) -> Vec<u8> {
-    // The PostScript reader uses this unbounded entry point. No Vec can hold more
-    // than usize::MAX bytes, so its output cannot exceed this bound.
-    ascii85_within(data, usize::MAX).unwrap_or_default()
 }
 
 fn ascii85_within(data: &[u8], max: usize) -> Option<Vec<u8>> {
@@ -571,6 +677,9 @@ fn predict(data: &[u8], p: &Dict, max: usize) -> Option<Vec<u8>> {
     }
     let g = |k: &str, d: f64| p.get(k).and_then(Obj::num).unwrap_or(d) as usize;
     let pred = g("Predictor", 1.0);
+    if pred == 2 {
+        return Some(tiff_undo(data, g("Colors", 1.0), g("BitsPerComponent", 8.0), g("Columns", 1.0)));
+    }
     if pred < 10 {
         return Some(data.to_vec());
     }
@@ -620,155 +729,54 @@ fn predict(data: &[u8], p: &Dict, max: usize) -> Option<Vec<u8>> {
     Some(out)
 }
 
-// ------------------------------------------------------------------ the file
+/// TIFF predictor 2 (ISO 32000-1 §7.4.4.4): each sample adds the one a pixel to its left in the
+/// same row, modulo 2^`bpc`. Sub-byte samples are packed high bits first and each row starts on a
+/// byte boundary; depths other than 1, 2, 4, 8 and 16 bits pass through.
+fn tiff_undo(data: &[u8], colors: usize, bpc: usize, columns: usize) -> Vec<u8> {
+    let Some(row) = columns.checked_mul(colors).and_then(|n| n.checked_mul(bpc)).and_then(|n| n.checked_add(7)).map(|n| n / 8).filter(|&n| n > 0) else {
+        return vec![];
+    };
+    let mut out = data.to_vec();
+    let step = colors * bpc / 8;
+    for r in out.chunks_mut(row) {
+        match bpc {
+            8 => {
+                for i in step..r.len() {
+                    r[i] = r[i].wrapping_add(r[i - step]);
+                }
+            }
+            16 => {
+                for i in (step..r.len().saturating_sub(1)).step_by(2) {
+                    let v = u16::from_be_bytes([r[i], r[i + 1]]).wrapping_add(u16::from_be_bytes([r[i - step], r[i - step + 1]]));
+                    r[i..i + 2].copy_from_slice(&v.to_be_bytes());
+                }
+            }
+            1 | 2 | 4 => {
+                let mask = (1u8 << bpc) - 1;
+                // (byte, shift) of sample `s`; the padding bits after the last sample stay as they are.
+                let at = |s: usize| (s * bpc / 8, 8 - bpc - s * bpc % 8);
+                for s in colors..(r.len() * 8 / bpc).min(columns * colors) {
+                    let ((lb, ls), (cb, cs)) = (at(s - colors), at(s));
+                    let v = (r[cb] >> cs).wrapping_add(r[lb] >> ls) & mask;
+                    r[cb] = (r[cb] & !(mask << cs)) | (v << cs);
+                }
+            }
+            _ => break,
+        }
+    }
+    out
+}
 
 /// Every indirect object of a PDF file, plus the trailer dictionaries found.
 pub struct File {
-    pub objects: HashMap<u32, Obj>,
+    pub objects: HashMap<(u32, u16), Obj>,
     pub trailers: Vec<Dict>,
-}
-
-fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    if from >= hay.len() || needle.is_empty() {
-        return None;
-    }
-    hay[from..].windows(needle.len()).position(|w| w == needle).map(|p| p + from)
+    pub repairs: Vec<String>,
 }
 
 impl File {
-    pub fn parse(data: &[u8]) -> File {
-        let mut f = File { objects: HashMap::new(), trailers: vec![] };
-        let mut i = 0;
-        while let Some(p) = find(data, b"obj", i) {
-            i = p + 3;
-            if p >= 3 && &data[p - 3..p] == b"end" {
-                continue;
-            }
-            if data.get(p + 3).is_some_and(|c| !is_white(*c) && !is_delim(*c)) {
-                continue;
-            }
-            // Walk back over "num gen ".
-            let mut q = p;
-            let back_ws = |q: &mut usize| {
-                let s = *q;
-                while *q > 0 && is_white(data[*q - 1]) {
-                    *q -= 1;
-                }
-                *q < s
-            };
-            let back_digits = |q: &mut usize| {
-                let e = *q;
-                while *q > 0 && data[*q - 1].is_ascii_digit() {
-                    *q -= 1;
-                }
-                (*q < e).then(|| std::str::from_utf8(&data[*q..e]).ok()?.parse::<u32>().ok()).flatten()
-            };
-            if !back_ws(&mut q) {
-                continue;
-            }
-            let Some(_gen) = back_digits(&mut q) else { continue };
-            if !back_ws(&mut q) {
-                continue;
-            }
-            let Some(num) = back_digits(&mut q) else { continue };
-            if q > 0 && !is_white(data[q - 1]) && !is_delim(data[q - 1]) {
-                continue;
-            }
-            let mut lx = Lexer::new(data, p + 3);
-            let Some(obj) = lx.next() else { continue };
-            let obj = lx.maybe_ref(obj);
-            let obj = match obj {
-                Obj::Dict(d) => {
-                    let save = lx.pos;
-                    lx.skip_ws();
-                    if data.get(lx.pos..).is_some_and(|d| d.starts_with(b"stream")) {
-                        let mut s = lx.pos + 6;
-                        if data.get(s) == Some(&b'\r') {
-                            s += 1;
-                        }
-                        if data.get(s) == Some(&b'\n') {
-                            s += 1;
-                        }
-                        let declared = d.get("Length").and_then(Obj::num).map(|l| l as usize);
-                        let s = s.min(data.len());
-                        let end = match declared.filter(|l| {
-                            s.checked_add(*l).is_some_and(|e| e <= data.len()) && {
-                                let mut k = s + l;
-                                while k < data.len() && is_white(data[k]) {
-                                    k += 1;
-                                }
-                                data[k..].starts_with(b"endstream")
-                            }
-                        }) {
-                            Some(l) => s + l,
-                            None => {
-                                let mut e = find(data, b"endstream", s).unwrap_or(data.len());
-                                if e > s && data[e - 1] == b'\n' {
-                                    e -= 1;
-                                }
-                                if e > s && data[e - 1] == b'\r' {
-                                    e -= 1;
-                                }
-                                e
-                            }
-                        };
-                        let end = end.max(s);
-                        i = end;
-                        Obj::Stream(d, data[s..end].to_vec())
-                    } else {
-                        lx.pos = save;
-                        Obj::Dict(d)
-                    }
-                }
-                o => o,
-            };
-            if let Obj::Stream(d, _) = &obj
-                && d.get("Type").and_then(Obj::name) == Some("XRef")
-            {
-                f.trailers.push(d.clone());
-            }
-            f.objects.insert(num, obj);
-        }
-        // Trailer dictionaries of classic cross-reference sections.
-        let mut i = 0;
-        while let Some(p) = find(data, b"trailer", i) {
-            i = p + 7;
-            let mut lx = Lexer::new(data, i);
-            if let Some(Obj::Dict(d)) = lx.next() {
-                f.trailers.push(d);
-            }
-        }
-        // Object streams.
-        let streams: Vec<(Dict, Vec<u8>)> = f
-            .objects
-            .values()
-            .filter_map(|o| match o {
-                Obj::Stream(d, raw) if d.get("Type").and_then(Obj::name) == Some("ObjStm") => Some((d.clone(), raw.clone())),
-                _ => None,
-            })
-            .collect();
-        for (d, raw) in streams {
-            let Some(dec) = decode_stream_within(&f, &d, &raw, MAX_OBJECT_STREAM) else { continue };
-            let n = d.get("N").and_then(Obj::num).unwrap_or(0.0) as usize;
-            let first = d.get("First").and_then(Obj::num).unwrap_or(0.0) as usize;
-            let mut lx = Lexer::new(&dec, 0);
-            let mut heads = vec![];
-            for _ in 0..n.min(100_000) {
-                let (Some(Obj::Num(num)), Some(Obj::Num(off))) = (lx.next(), lx.next()) else { break };
-                heads.push((num as u32, off as usize));
-            }
-            for (num, off) in heads {
-                if f.objects.contains_key(&num) || first + off >= dec.len() {
-                    continue;
-                }
-                let mut lx = Lexer::new(&dec, first + off);
-                if let Some(o) = lx.next() {
-                    let o = lx.maybe_ref(o);
-                    f.objects.insert(num, o);
-                }
-            }
-        }
-        f
+    pub fn parse(data: &[u8]) -> Result<File, crate::Error> {
+        crate::read::open(data)
     }
 
     /// Follow references (bounded).
@@ -776,7 +784,7 @@ impl File {
         let mut o = o;
         for _ in 0..32 {
             match o {
-                Obj::Ref(n, _) => match self.objects.get(n) {
+                Obj::Ref(n, g) => match self.objects.get(&(*n, *g)) {
                     Some(x) => o = x,
                     None => return &Obj::Null,
                 },
@@ -787,7 +795,7 @@ impl File {
     }
 
     pub fn get<'a>(&'a self, d: &'a Dict, key: &str) -> Option<&'a Obj> {
-        d.get(key).map(|o| self.resolve(o)).filter(|o| !matches!(o, Obj::Null))
+        d.get(key).map(|o| self.resolve(o)).filter(|o| !matches!(o, Obj::Null | Obj::OmittedKids))
     }
 
     pub fn get_dict<'a>(&'a self, d: &'a Dict, key: &str) -> Option<&'a Dict> {
@@ -810,13 +818,9 @@ impl File {
                 return Some(d);
             }
         }
-        let mut cats: Vec<(&u32, &Obj)> =
+        let mut cats: Vec<(&(u32, u16), &Obj)> =
             self.objects.iter().filter(|(_, o)| matches!(o, Obj::Dict(d) if d.get("Type").and_then(Obj::name) == Some("Catalog"))).collect();
         cats.sort_by_key(|(n, _)| **n);
         cats.last().and_then(|(_, o)| o.dict())
-    }
-
-    pub fn encrypted(&self) -> bool {
-        self.trailers.iter().any(|t| t.contains_key("Encrypt"))
     }
 }

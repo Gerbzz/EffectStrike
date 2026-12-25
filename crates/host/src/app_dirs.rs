@@ -1,31 +1,33 @@
-//! Where EffectCraft keeps its per-user data (settings, shortcuts, crash recovery, logs, models,
+//! Where EffectStrike keeps its per-user data (settings, shortcuts, crash recovery, logs, models,
 //! plug-ins): the one directory [`config_dir`](crate::config_dir) returns.
 //!
 //! In order:
-//! 1. `EFFECTCRAFT_CONFIG_DIR`, when set (tests, agents, custom setups).
-//! 2. **Portable mode** (#993): a marker file ([`PORTABLE_MARKERS`]) beside the executable puts
-//!    everything in `<exe dir>/EffectCraftData`, so a portable copy on a USB stick leaves nothing in
+//! 1. A validated Nightly profile root (`set_profile_root`), set once at startup by the desktop
+//!    app before anything reads this module: every file below then stays in that private folder.
+//! 2. `EFFECTSTRIKE_CONFIG_DIR` (or fallback `EFFECTCRAFT_CONFIG_DIR`), when set (tests, agents, custom setups).
+//! 3. **Portable mode** (#993): a marker file ([`PORTABLE_MARKERS`]) beside the executable puts
+//!    everything in `<exe dir>/EffectStrikeData`, so a portable copy on a USB stick leaves nothing in
 //!    `%APPDATA%`. The Windows portable zip ships with `portable.txt`; the MSI doesn't. If that
 //!    folder can't be written (read-only medium, Program Files), a warning is logged and the
 //!    platform folder is used.
-//! 3. The platform convention: macOS `~/Library/Application Support/EffectCraft`, Windows
-//!    `%APPDATA%\EffectCraft`, Linux `$XDG_CONFIG_HOME/effectcraft` or `~/.config/effectcraft`.
+//! 4. The platform convention: macOS `~/Library/Application Support/EffectStrike`, Windows
+//!    `%APPDATA%\EffectStrike`, Linux `$XDG_CONFIG_HOME/effectstrike` or `~/.config/effectstrike`.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-/// Files beside the executable that switch on portable mode (either one; contents are ignored).
-pub const PORTABLE_MARKERS: [&str; 2] = ["portable.txt", "EffectCraft.portable"];
+/// Files beside the executable that switch on portable mode (any one; contents are ignored).
+pub const PORTABLE_MARKERS: [&str; 3] = ["portable.txt", "EffectStrike.portable", "EffectCraft.portable"];
 /// The data folder created beside the executable in portable mode.
-pub const PORTABLE_DATA_DIR: &str = "EffectCraftData";
+pub const PORTABLE_DATA_DIR: &str = "EffectStrikeData";
 
 /// How [`DataDir::dir`] was chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// `EFFECTCRAFT_CONFIG_DIR`.
+    /// `EFFECTSTRIKE_CONFIG_DIR` (or fallback `EFFECTCRAFT_CONFIG_DIR`).
     Override,
-    /// `<exe dir>/EffectCraftData`.
+    /// `<exe dir>/EffectStrikeData`.
     Portable,
     /// The platform's per-user config directory.
     Platform,
@@ -41,12 +43,27 @@ pub struct DataDir {
     pub warning: Option<String>,
 }
 
+/// A validated Nightly profile root, set once before any data root is first read. A stable launch
+/// never sets it, so nothing about stable resolution changes.
+static PROFILE_ROOT: OnceLock<PathBuf> = OnceLock::new();
+
+/// Select the private Nightly profile root. Only the desktop app's launch-profile bootstrap calls
+/// this, after the root passed `profile_root::validate`.
+pub fn set_profile_root(root: PathBuf) -> Result<(), &'static str> {
+    PROFILE_ROOT.set(root).map_err(|_| "the Nightly profile root was already selected")
+}
+
+/// The Nightly profile root, when this process is a Nightly launch.
+pub fn profile_root() -> Option<&'static Path> {
+    PROFILE_ROOT.get().map(PathBuf::as_path)
+}
+
 /// The data directory for this process, resolved once (the portable check probes the disk).
 pub fn current() -> &'static DataDir {
     static DIR: OnceLock<DataDir> = OnceLock::new();
     DIR.get_or_init(|| {
         let exe = std::env::current_exe().ok();
-        let d = resolve(|k| std::env::var_os(k), exe.as_deref().and_then(Path::parent));
+        let d = resolve_with_profile(profile_root(), |k| std::env::var_os(k), exe.as_deref().and_then(Path::parent));
         if let Some(w) = &d.warning {
             log::warn!("{w}");
         }
@@ -54,9 +71,19 @@ pub fn current() -> &'static DataDir {
     })
 }
 
+/// Resolve the data directory with an optional validated Nightly profile root, which wins over
+/// every stable choice: no environment override or portable marker can point a Nightly session
+/// back at stable files.
+pub fn resolve_with_profile(profile: Option<&Path>, env: impl Fn(&str) -> Option<OsString>, exe_dir: Option<&Path>) -> DataDir {
+    if let Some(root) = profile {
+        return DataDir { dir: Some(root.to_path_buf()), mode: Mode::Override, warning: None };
+    }
+    resolve(env, exe_dir)
+}
+
 /// Resolve the data directory from the environment (`env`) and the executable's folder.
 pub fn resolve(env: impl Fn(&str) -> Option<OsString>, exe_dir: Option<&Path>) -> DataDir {
-    if let Some(d) = env("EFFECTCRAFT_CONFIG_DIR") {
+    if let Some(d) = env("EFFECTSTRIKE_CONFIG_DIR").or_else(|| env("EFFECTCRAFT_CONFIG_DIR")) {
         return DataDir { dir: Some(PathBuf::from(d)), mode: Mode::Override, warning: None };
     }
     let platform = platform_dir(&env);
@@ -79,12 +106,12 @@ pub fn resolve(env: impl Fn(&str) -> Option<OsString>, exe_dir: Option<&Path>) -
 pub fn platform_dir(env: &impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let home = || env("HOME").map(PathBuf::from);
     if cfg!(target_os = "macos") {
-        return home().map(|h| h.join("Library/Application Support/EffectCraft"));
+        return home().map(|h| h.join("Library/Application Support/EffectStrike"));
     }
     if cfg!(target_os = "windows") {
-        return env("APPDATA").map(|a| PathBuf::from(a).join("EffectCraft"));
+        return env("APPDATA").map(|a| PathBuf::from(a).join("EffectStrike"));
     }
-    env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| home().map(|h| h.join(".config"))).map(|c| c.join("effectcraft"))
+    env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| home().map(|h| h.join(".config"))).map(|c| c.join("effectstrike"))
 }
 
 /// The first portable marker file in `exe_dir`, if any.
@@ -93,7 +120,7 @@ pub fn portable_marker(exe_dir: &Path) -> Option<PathBuf> {
 }
 
 /// Create `dir` and prove a file can be written in it (a folder can exist yet be read-only).
-fn ensure_writable(dir: &Path) -> std::io::Result<()> {
+pub fn ensure_writable(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let probe = dir.join(format!(".write-test-{}", std::process::id()));
     std::fs::write(&probe, b"")?;
@@ -138,11 +165,11 @@ mod tests {
         assert!(d.warning.is_none());
         let dir = d.dir.unwrap();
         if cfg!(target_os = "macos") {
-            assert_eq!(dir, root.join("home/Library/Application Support/EffectCraft"));
+            assert_eq!(dir, root.join("home/Library/Application Support/EffectStrike"));
         } else if cfg!(target_os = "windows") {
-            assert_eq!(dir, root.join("appdata").join("EffectCraft"));
+            assert_eq!(dir, root.join("appdata").join("EffectStrike"));
         } else {
-            assert_eq!(dir, root.join("home/.config/effectcraft"));
+            assert_eq!(dir, root.join("home/.config/effectstrike"));
         }
         assert!(!exe.join(PORTABLE_DATA_DIR).exists(), "no portable folder without a marker");
         let _ = std::fs::remove_dir_all(&root);
@@ -159,7 +186,7 @@ mod tests {
             assert_eq!(d.mode, Mode::Portable, "{marker}");
             assert!(d.warning.is_none());
             let dir = d.dir.unwrap();
-            assert_eq!(dir, exe.join("EffectCraftData"));
+            assert_eq!(dir, exe.join("EffectStrikeData"));
             assert!(dir.is_dir(), "the data folder is created");
             assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "the write probe is removed");
             assert!(!root.join("home").exists() && !root.join("appdata").exists(), "nothing written to the user folder");
@@ -208,6 +235,24 @@ mod tests {
         let d = resolve(env_of(&[("EFFECTCRAFT_CONFIG_DIR", &custom)]), Some(&exe));
         assert_eq!((d.mode, d.dir), (Mode::Override, Some(custom)));
         assert!(!exe.join(PORTABLE_DATA_DIR).exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_validated_profile_root_wins_over_every_stable_choice() {
+        let root = temp("profile-root");
+        let exe = root.join("bin");
+        std::fs::create_dir_all(&exe).unwrap();
+        std::fs::write(exe.join(PORTABLE_MARKERS[0]), b"").unwrap();
+        let custom = root.join("custom");
+        let env = env_of(&[("EFFECTCRAFT_CONFIG_DIR", &custom), ("HOME", &root), ("APPDATA", &root)]);
+        let profile = root.join("launcher/profiles/effectcraft");
+        let d = resolve_with_profile(Some(&profile), &env, Some(&exe));
+        assert_eq!((d.mode, d.dir.as_deref()), (Mode::Override, Some(profile.as_path())));
+        assert!(d.warning.is_none());
+        assert!(!profile.exists(), "resolving must not create anything");
+        assert!(!exe.join(PORTABLE_DATA_DIR).exists(), "no portable folder is created for a Nightly launch");
+        assert_eq!(resolve_with_profile(None, &env, Some(&exe)).dir, Some(custom), "stable keeps its own override");
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -4,11 +4,12 @@
 
 | Item | Status |
 | --- | --- |
-| Foundation | Full [`storytold/effectcraft`](https://github.com/storytold/effectcraft) Rust application source, pinned at `0311bdc34d0dc10c2d18ff7875b4f52d483e5e27` (15 October 2026). |
-| Source license | MIT OR Apache-2.0; original `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, and third-party `ATTRIBUTION.md` retained and extended. |
-| Trademark separation | Upstream `docs/brand/` ArtCraft marks removed from the public snapshot. Product is independent of ArtCraft. |
-| Current approved mark | PWDS company PNG copied unchanged from `Gerbzz/PWDS-Strike-Launcher`, verified against Git blob `e6478d3dff4406c57679126e63c40282774fe843`; separate brand terms and sidecar. |
-| Build route | Rust 1.95+, Cargo package `effectcraft`; internal names and `.ecproj` retained for format compatibility. |
+| Foundation | Full [`storytold/effectcraft`](https://github.com/storytold/effectcraft) Rust application source, upgraded on `upgrade/craft-20261225` to `7bbc768641a88f9f96b580aa67be86565507f612` (`v0.27.1`, 25 December 2026; `+6,320` commits ahead of the initial `0311bdc34d0dc10c2d18ff7875b4f52d483e5e27` snapshot archived at `archive/pre-20261225`). |
+| Source license | MIT OR Apache-2.0; original `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, and third-party `ATTRIBUTION.md` retained and extended. See `SOURCE_SCOPE.md`. |
+| Trademark separation | Upstream `docs/brand/`, `assets/app-icon/`, `.github/workflows/`, `AGENTS.md`, `CLAUDE.md`, `.mcp.json`, and upstream screenshots removed. Product is independent of ArtCraft. |
+| Approved branding & ICO | Original `EffectStrike-logo.{svg,png}` + derived `assets/branding/icons/EffectStrike.ico`, `EffectStrike.iconset/`, and `hicolor/` wired into `build.rs`, native window icon, AppImage, and web favicon; PWDS company mark preserved with separate brand terms (`assets/branding/LICENSE-brand.txt`). |
+| Isolation & updates | Config/data isolated to `%APPDATA%\EffectStrike` (`~/.config/effectstrike`, `~/Library/Application Support/EffectStrike`); upstream `craft-update` auto-updater disabled (`disable_updates()`). |
+| Build route | Rust 1.95+, Cargo package `effectcraft` (`[[bin]] name = "effectstrike"`) and `effectcraft-cli`; `.ecproj` and `.aep` import supported. |
 
 The published root commit deliberately omits upstream history so the removed trademark image files cannot be retrieved from this repository's commit history. The exact upstream commit and copyright are recorded above and in `NOTICE`.
 

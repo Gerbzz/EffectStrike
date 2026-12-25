@@ -1,0 +1,165 @@
+name: Release Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TARGET: x86_64-pc-windows-msvc
+  BINARY_NAME: effectstrike.exe
+  CLI_BINARY_NAME: effectcraft-cli.exe
+  ZIP_NAME: EffectStrike-windows-x64.zip
+  EFFECTCRAFT_BUILD_CHANNEL: stable
+  EFFECTSTRIKE_REQUIRE_WINRES: '1'
+  EFFECTCRAFT_REQUIRE_WINRES: '1'
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.95.0'
+          targets: ${{ env.RUST_TARGET }}
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-x64-release
+
+      - name: Resolve version metadata
+        id: meta
+        shell: pwsh
+        run: |
+          $inPkg = $false
+          $version = $null
+          foreach ($line in Get-Content -LiteralPath 'Cargo.toml') {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $version = $Matches[1]; break }
+          }
+          if (-not $version) { throw 'Could not read [workspace.package] version from Cargo.toml' }
+          $buildDate = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          $builtAt = (Get-Date).ToUniversalTime().ToString('o')
+          $tag = if ($env:GITHUB_REF -like 'refs/tags/*') { $env:GITHUB_REF_NAME } else { "v$version" }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "build_date=$buildDate" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "built_at=$builtAt" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build Windows x64 release binaries
+        shell: pwsh
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+          EFFECTCRAFT_BUILD_SHA: ${{ github.sha }}
+          EFFECTCRAFT_BUILD_DATE: ${{ steps.meta.outputs.build_date }}
+        run: |
+          cargo build --release --locked -p effectcraft -p effectcraft-cli --target $env:RUST_TARGET
+
+      - name: Verify PE headers and CLI smoke test
+        shell: pwsh
+        run: |
+          $binDir = Join-Path 'target' "$env:RUST_TARGET\release"
+          function Get-PeHeader([string] $Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            return @{
+              Machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
+              Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C)
+            }
+          }
+          foreach ($check in @(@($env:BINARY_NAME, 2), @($env:CLI_BINARY_NAME, 3))) {
+            $path = Join-Path $binDir $check[0]
+            if (-not (Test-Path -LiteralPath $path)) { throw "Missing expected binary: $path" }
+            $h = Get-PeHeader $path
+            if ($h.Machine -ne 0x8664) { throw "$($check[0]) machine 0x$('{0:X}' -f $h.Machine) != 0x8664 (x64)" }
+            if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) PE subsystem $($h.Subsystem) != $($check[1])" }
+            Write-Output "ok $($check[0]): x64, PE subsystem $($h.Subsystem)"
+          }
+          $productName = (Get-Item -LiteralPath (Join-Path $binDir $env:BINARY_NAME)).VersionInfo.ProductName
+          if ($productName -ne 'EffectStrike') {
+            throw "Unexpected ProductName '$productName' (expected 'EffectStrike')"
+          }
+          & (Join-Path $binDir $env:CLI_BINARY_NAME) --version
+
+      - name: Package portable zip and build-manifest.json
+        shell: pwsh
+        run: |
+          $binDir = Join-Path 'target' "$env:RUST_TARGET\release"
+          $distDir = Join-Path $PWD 'dist'
+          $stageDir = Join-Path $distDir 'stage'
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+
+          $guiSrc = Join-Path $binDir $env:BINARY_NAME
+          $cliSrc = Join-Path $binDir $env:CLI_BINARY_NAME
+          Copy-Item -LiteralPath $guiSrc -Destination $stageDir -Force
+          Copy-Item -LiteralPath $cliSrc -Destination $stageDir -Force
+          Copy-Item -LiteralPath 'packaging/windows/portable.txt' -Destination $stageDir -Force
+
+          foreach ($doc in @('README.md', 'PROJECT.md', 'SOURCE_SCOPE.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'strike-app.json')) {
+            if (Test-Path -LiteralPath $doc) {
+              Copy-Item -LiteralPath $doc -Destination $stageDir -Force
+            }
+          }
+
+          $zipPath = Join-Path $distDir $env:ZIP_NAME
+          if (Test-Path -LiteralPath $zipPath) { Remove-Item -Force -LiteralPath $zipPath }
+          Compress-Archive -Path (Join-Path $stageDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
+
+          $binarySha = (Get-FileHash -LiteralPath $guiSrc -Algorithm SHA256).Hash.ToLowerInvariant()
+          $cliSha = (Get-FileHash -LiteralPath $cliSrc -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipSha = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+
+          $manifest = [ordered]@{
+            id = 'effectstrike'
+            name = 'EffectStrike'
+            repo = 'Gerbzz/EffectStrike'
+            version = '${{ steps.meta.outputs.version }}'
+            tag = '${{ steps.meta.outputs.tag }}'
+            commit = '${{ github.sha }}'
+            target = $env:RUST_TARGET
+            binary_name = $env:BINARY_NAME
+            binary_sha256 = $binarySha
+            cli_binary_name = $env:CLI_BINARY_NAME
+            cli_binary_sha256 = $cliSha
+            zip_name = $env:ZIP_NAME
+            zip_sha256 = $zipSha
+            built_at = '${{ steps.meta.outputs.built_at }}'
+          }
+          $manifestPath = Join-Path $distDir 'build-manifest.json'
+          $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+          Get-Content -LiteralPath $manifestPath
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EffectStrike-windows-x64
+          path: |
+            dist/EffectStrike-windows-x64.zip
+            dist/build-manifest.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/EffectStrike-windows-x64.zip
+            dist/build-manifest.json
+          generate_release_notes: true
