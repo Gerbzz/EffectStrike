@@ -1045,19 +1045,19 @@ pub fn default_folder_at(profile: Option<&Path>) -> PathBuf {
     if cfg!(target_os = "macos")
         && let Some(h) = &home
     {
-        return h.join("Library/Caches/EffectCraft/Disk Cache");
+        return h.join("Library/Caches/EffectStrike/Disk Cache");
     }
     if cfg!(windows)
         && let Some(l) = std::env::var_os("LOCALAPPDATA")
     {
-        return PathBuf::from(l).join("EffectCraft").join("Disk Cache");
+        return PathBuf::from(l).join("EffectStrike").join("Disk Cache");
     }
     if let Some(x) = std::env::var_os("XDG_CACHE_HOME") {
-        return PathBuf::from(x).join("effectcraft/disk-cache");
+        return PathBuf::from(x).join("effectstrike/disk-cache");
     }
     // Without a home folder: a per-user folder in the shared temp folder, made private by `open`.
     let user = std::env::var("USER").or_else(|_| std::env::var("USERNAME")).unwrap_or_default();
-    home.map(|h| h.join(".cache/effectcraft/disk-cache")).unwrap_or_else(|| std::env::temp_dir().join(format!("effectcraft-disk-cache-{user}")))
+    home.map(|h| h.join(".cache/effectstrike/disk-cache")).unwrap_or_else(|| std::env::temp_dir().join(format!("effectstrike-disk-cache-{user}")))
 }
 
 /// A cache folder in the shared temp folder must be ours alone: not a link someone placed there,

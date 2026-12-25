@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-  Build, sign and package EffectCraft for Windows.
+  Build, sign and package EffectStrike for Windows.
 
 .DESCRIPTION
   Produces, in $env:DIST (default: dist/release):
-    effectcraft-<version>-windows-<arch>.msi            per-machine installer (WiX v5)
-    effectcraft-<version>-windows-<arch>-portable.zip   effectcraft.exe + effectcraft-cli.exe + portable.txt
+    EffectStrike-<version>-windows-<arch>.msi   per-machine/per-user installer (WiX v5)
+    EffectStrike-windows-<arch>.zip             effectstrike.exe + effectcraft-cli.exe + portable.txt
 
   The binaries link the C runtime statically (+crt-static), so neither the MSI nor the portable
   zip needs the Visual C++ redistributable. Signing is delegated to sign.ps1 (skipped with a
@@ -59,7 +59,7 @@ if (-not $Nightly) {
   if (-not $env:EFFECTCRAFT_BUILD_DATE) { $env:EFFECTCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
 }
 
-Write-Output "EffectCraft $Version for Windows $Arch ($Target)"
+Write-Output "EffectStrike $Version for Windows $Arch ($Target)"
 
 if ($Nightly) {
   & (Join-Path $PSScriptRoot 'nightly.ps1') -Arch $Arch -Version $Version -Target $Target -TargetDir $TargetDir -Dist $Dist -SkipBuild:$SkipBuild -BuildOnly:$BuildOnly
@@ -74,6 +74,7 @@ if (-not $SkipBuild) {
   $flagVar = 'CARGO_TARGET_' + ($Target.ToUpper() -replace '-', '_') + '_RUSTFLAGS'
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
   # Fail the build (rather than warn) if the icon/VERSIONINFO can't be embedded.
+  $env:EFFECTSTRIKE_REQUIRE_WINRES = '1'
   $env:EFFECTCRAFT_REQUIRE_WINRES = '1'
   Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p effectcraft -p effectcraft-cli --target $Target }
 }
@@ -90,30 +91,30 @@ function Get-PeHeader([string] $Path) {
   return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
 }
 $Machine = switch ($Arch) { 'x64' { 0x8664 } 'x86' { 0x14C } 'arm64' { 0xAA64 } }
-foreach ($check in @(@('effectcraft.exe', 2), @('effectcraft-cli.exe', 3))) {
+foreach ($check in @(@('effectstrike.exe', 2), @('effectcraft-cli.exe', 3))) {
   $h = Get-PeHeader (Join-Path $Bin $check[0])
   if ($h.Machine -ne $Machine) { throw "$($check[0]) is for machine 0x$('{0:X}' -f $h.Machine), expected 0x$('{0:X}' -f $Machine) ($Arch)" }
   if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
   Write-Output "ok $($check[0]): $Arch, PE subsystem $($h.Subsystem)"
 }
-if ((Get-Item -LiteralPath (Join-Path $Bin 'effectcraft.exe')).VersionInfo.ProductName -eq 'EffectCraft Nightly') {
+if ((Get-Item -LiteralPath (Join-Path $Bin 'effectstrike.exe')).VersionInfo.ProductName -eq 'EffectStrike Nightly') {
   throw 'a nightly executable cannot be packaged as stable'
 }
 $Stage = Join-Path $TargetDir "windows-package\$Arch"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item (Join-Path $Bin 'effectcraft.exe'), (Join-Path $Bin 'effectcraft-cli.exe') $Stage
+Copy-Item (Join-Path $Bin 'effectstrike.exe'), (Join-Path $Bin 'effectcraft-cli.exe') $Stage
 
-& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'effectcraft.exe') (Join-Path $Stage 'effectcraft-cli.exe')
+& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'effectstrike.exe') (Join-Path $Stage 'effectcraft-cli.exe')
 
 # Required embedded-font notices ship independently of optional font inputs.
 Copy-Item -LiteralPath (Join-Path $Root 'NOTICE') -Destination $Stage
 
 # ---- MSI ---------------------------------------------------------------------------------------
-$Msi = Join-Path $Dist "effectcraft-$Version-windows-$Arch.msi"
+$Msi = Join-Path $Dist "EffectStrike-$Version-windows-$Arch.msi"
 Invoke-Native 'wix build' {
   wix build (Join-Path $PSScriptRoot 'effectcraft.wxs') (Join-Path $PSScriptRoot 'installer-ui.wxs') -arch $Arch `
-    -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\effectcraft.ico')" `
+    -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\branding\icons\EffectStrike.ico')" `
     -o $Msi
 }
 # Check the compiled scope, path and registration contract before signing.
@@ -123,20 +124,20 @@ Remove-Item -Force -ErrorAction SilentlyContinue ([IO.Path]::ChangeExtension($Ms
 & (Join-Path $PSScriptRoot 'sign.ps1') $Msi
 
 # ---- portable zip ------------------------------------------------------------------------------
-$Portable = Join-Path $TargetDir "windows-package\effectcraft-$Version-windows-$Arch-portable"
+$Portable = Join-Path $TargetDir "windows-package\EffectStrike-windows-$Arch"
 Remove-Item -Recurse -Force $Portable -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Copy-Item (Join-Path $Stage '*.exe') $Portable
-foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE') {
+foreach ($f in 'README.md', 'PROJECT.md', 'SOURCE_SCOPE.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'strike-app.json') {
   $p = Join-Path $Root $f
   if (Test-Path $p) { Copy-Item $p $Portable }
 }
-# portable.txt beside effectcraft.exe switches on portable mode: settings, shortcuts and recovery
-# files go to EffectCraftData\ next to the exe instead of %APPDATA% (#993; see app_dirs.rs).
+# portable.txt beside effectstrike.exe switches on portable mode: settings, shortcuts and recovery
+# files go to EffectStrikeData\ next to the exe instead of %APPDATA%\EffectStrike (see app_dirs.rs).
 Copy-Item (Join-Path $PSScriptRoot 'portable.txt') $Portable
-$Zip = Join-Path $Dist "effectcraft-$Version-windows-$Arch-portable.zip"
+$Zip = Join-Path $Dist "EffectStrike-windows-$Arch.zip"
 Remove-Item -Force $Zip -ErrorAction SilentlyContinue
-Compress-Archive -Path $Portable -DestinationPath $Zip
+Compress-Archive -Path "$Portable\*" -DestinationPath $Zip
 
 # Smoke-test the CLI when this machine can run it. An ARM64 build made on an x64 runner can't run
 # here; .github/workflows/windows-arm64.yml installs and runs it on ARM64 instead.

@@ -1,17 +1,17 @@
-//! Where EffectCraft keeps its per-user data (settings, shortcuts, crash recovery, logs, models,
+//! Where EffectStrike keeps its per-user data (settings, shortcuts, crash recovery, logs, models,
 //! plug-ins): the one directory [`config_dir`](crate::config_dir) returns.
 //!
 //! In order:
 //! 1. A validated Nightly profile root (`set_profile_root`), set once at startup by the desktop
 //!    app before anything reads this module: every file below then stays in that private folder.
-//! 2. `EFFECTCRAFT_CONFIG_DIR`, when set (tests, agents, custom setups).
+//! 2. `EFFECTSTRIKE_CONFIG_DIR` (or fallback `EFFECTCRAFT_CONFIG_DIR`), when set (tests, agents, custom setups).
 //! 3. **Portable mode** (#993): a marker file ([`PORTABLE_MARKERS`]) beside the executable puts
-//!    everything in `<exe dir>/EffectCraftData`, so a portable copy on a USB stick leaves nothing in
+//!    everything in `<exe dir>/EffectStrikeData`, so a portable copy on a USB stick leaves nothing in
 //!    `%APPDATA%`. The Windows portable zip ships with `portable.txt`; the MSI doesn't. If that
 //!    folder can't be written (read-only medium, Program Files), a warning is logged and the
 //!    platform folder is used.
-//! 4. The platform convention: macOS `~/Library/Application Support/EffectCraft`, Windows
-//!    `%APPDATA%\EffectCraft`, Linux `$XDG_CONFIG_HOME/effectcraft` or `~/.config/effectcraft`.
+//! 4. The platform convention: macOS `~/Library/Application Support/EffectStrike`, Windows
+//!    `%APPDATA%\EffectStrike`, Linux `$XDG_CONFIG_HOME/effectstrike` or `~/.config/effectstrike`.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -25,9 +25,9 @@ pub const PORTABLE_DATA_DIR: &str = "EffectStrikeData";
 /// How [`DataDir::dir`] was chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// `EFFECTCRAFT_CONFIG_DIR`.
+    /// `EFFECTSTRIKE_CONFIG_DIR` (or fallback `EFFECTCRAFT_CONFIG_DIR`).
     Override,
-    /// `<exe dir>/EffectCraftData`.
+    /// `<exe dir>/EffectStrikeData`.
     Portable,
     /// The platform's per-user config directory.
     Platform,

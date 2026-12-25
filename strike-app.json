@@ -1,0 +1,22 @@
+{
+  "id": "effectstrike",
+  "name": "EffectStrike",
+  "repo": "Gerbzz/EffectStrike",
+  "category": "Motion Graphics & VFX",
+  "lane": "bucket_a",
+  "upstream": "https://github.com/storytold/effectcraft",
+  "upstream_version": "0.27.1",
+  "upstream_commit": "7bbc768641a88f9f96b580aa67be86565507f612",
+  "stack": "rust-egui",
+  "cargo_package": "effectcraft",
+  "binary_name": "effectstrike.exe",
+  "cli_binary_name": "effectcraft-cli.exe",
+  "portable_zip_pattern": "EffectStrike-windows-x64.zip",
+  "appdata_dir": "%APPDATA%\\EffectStrike",
+  "localappdata_dir": "%LOCALAPPDATA%\\EffectStrike",
+  "portable_data_dir": "EffectStrikeData",
+  "app_id": "org.strike.effectstrike",
+  "bundle": "com.pwds.effectstrike",
+  "version": "0.27.1",
+  "release_workflow": ".github/workflows/release-windows.yml"
+}
