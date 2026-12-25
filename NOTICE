@@ -3,9 +3,15 @@ Copyright (c) 2026 ArtCraft Team and the EffectCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
-The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
-not open source and are not covered by the license above; their terms are in
-docs/brand/LICENSE-brand.txt.
+EffectStrike is an independent fork of EffectCraft based on upstream commit
+7bbc768641a88f9f96b580aa67be86565507f612 (v0.27.1, 2026-12-25; +6,320 commits
+ahead of the initial 0311bdc34d0dc10c2d18ff7875b4f52d483e5e27 snapshot). The
+original ArtCraft trademark assets (docs/brand/, ssets/app-icon/) have
+been removed. No endorsement by the ArtCraft Team is implied.
+
+The approved PWDS company mark in ssets/branding/PWDS-logo.png is separate
+from the software licence; see ssets/branding/LICENSE-brand.txt and
+ATTRIBUTION.md.
 
 Third-party material
 

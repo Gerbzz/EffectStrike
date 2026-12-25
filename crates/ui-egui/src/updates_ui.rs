@@ -13,6 +13,8 @@ use craft_update::updater::{Action, Status, Updater};
 pub(crate) struct Runtime {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) updater: Updater,
+    /// When true, all upstream ArtCraft auto-update checks and dialogs are disabled.
+    disabled: bool,
     /// The desktop app turns the check at start on; tests and the web build leave it off.
     #[cfg(not(target_arch = "wasm32"))]
     startup_check: bool,
@@ -28,6 +30,7 @@ impl Default for Runtime {
         Self {
             #[cfg(not(target_arch = "wasm32"))]
             updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")),
+            disabled: true,
             #[cfg(not(target_arch = "wasm32"))]
             startup_check: false,
             #[cfg(not(target_arch = "wasm32"))]
@@ -40,10 +43,21 @@ impl Default for Runtime {
 }
 
 impl EffectcraftApp {
-    /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
+    /// Disable all upstream ArtCraft auto-update checks and dialogs.
+    pub fn disable_updates(&mut self) {
+        self.updates_rt.disabled = true;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.updates_rt.startup_check = false;
+            self.updates_rt.check_requested = false;
+        }
+        self.updates_rt.manual_window_open = false;
+    }
+
+    /// Whether the app asks for a newer release when it starts (remains off when updates are disabled).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
-        self.updates_rt.startup_check = on;
+        self.updates_rt.startup_check = on && !self.updates_rt.disabled;
     }
 }
 
@@ -68,6 +82,10 @@ pub(crate) fn restart_to_update(rt: &mut Runtime, ctx: &egui::Context, clean: bo
 }
 
 pub(crate) fn check(app: &mut EffectcraftApp) {
+    if app.updates_rt.disabled {
+        app.ui.status = "Automatic upstream updates are disabled in EffectStrike.".into();
+        return;
+    }
     // A Nightly session is replaced by ArtCraft Launcher, never by the stable release feed: a
     // "restart to update" there would install stable over the nightly build.
     if !crate::channel::stable_services_allowed() {
@@ -87,6 +105,10 @@ pub(crate) fn check(app: &mut EffectcraftApp) {
 }
 
 pub(crate) fn tick(app: &mut EffectcraftApp, ctx: &egui::Context) {
+    if app.updates_rt.disabled {
+        let _ = ctx;
+        return;
+    }
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rt = &mut app.updates_rt;
@@ -114,6 +136,10 @@ pub(crate) fn result_window_open(open: bool, status: &Status, check_requested: b
 /// the last pass, drives the update prompt, and keeps the result dialog open and current while it
 /// answers Help ▸ Check for Updates or the updater has something to report.
 pub(crate) fn show(app: &mut EffectcraftApp, ctx: &egui::Context) {
+    if app.updates_rt.disabled {
+        let _ = ctx;
+        return;
+    }
     #[cfg(not(target_arch = "wasm32"))]
     {
         // The restart helper is scheduled before the app closes, so no update starts over unsaved work.

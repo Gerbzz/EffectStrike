@@ -177,7 +177,7 @@ fn the_import_menu_groups_the_project_imports() {
             "File...",
             "Multiple Files...",
             "Adobe After Effects Project...",
-            "EffectCraft Project...",
+            "EffectStrike Project...",
             "Timeline Interchange File...",
             "Vanishing Point (.vpe)...",
             "Placeholder...",

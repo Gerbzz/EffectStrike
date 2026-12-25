@@ -1,8 +1,7 @@
 # Attribution
 
-Every non-code asset in EffectCraft, with its author, source and licence. Each repository file listed here also has
-a `<file>.attribution` sidecar with full details. The rules are in [AGENTS.md](AGENTS.md) §1: no Adobe
-iconography, images or other Adobe assets; open licences only; every asset attributed.
+Non-code assets inherited from EffectCraft (`storytold/effectcraft@7bbc768641a88f9f96b580aa67be86565507f612`) and added by EffectStrike, with their author, source and licence. Each repository file listed here also has
+a `<file>.attribution` sidecar with full details: no Adobe iconography, images or other Adobe assets; open licences plus the first-party PWDS mark exception; every asset attributed.
 `cargo xtask assets` checks that this index and the sidecars cover every asset in the repository.
 The complete licence texts and copyright notices for the bundled fonts, including the fonts embedded
 by the pinned egui dependency, are reproduced in [`NOTICE`](NOTICE), which every package ships; the
@@ -53,28 +52,13 @@ and licence texts are in [`NOTICE`](NOTICE).
 | `assets/fonts/NotoSerif-Regular.ttf` | The Noto Project Authors | https://github.com/notofonts/latin-greek-cyrillic | OFL-1.1 (`assets/fonts/OFL-NotoSerif.txt`) |
 | `assets/fonts/NotoSansSymbols2-Regular.ttf` | The Noto Project Authors | https://github.com/notofonts/symbols | OFL-1.1 (`assets/fonts/OFL-NotoSansSymbols2.txt`) |
 | `assets/fonts/JetBrainsMono-Regular.ttf` | The JetBrains Mono Project Authors | https://github.com/JetBrains/JetBrainsMono | OFL-1.1 (`assets/fonts/OFL-JetBrainsMono.txt`) |
-| `apps/effectcraft-web/web/favicon.svg` | EffectCraft contributors | Original work: web app icon, a copy of `assets/app-icon/effectcraft-small.svg` (the unicorn app icon) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `packaging/macos/dmg/background.svg` | @XusBadia | Original work: macOS DMG Finder window background, derived from the EffectCraft app icon (`assets/app-icon/effectcraft.svg`); rendered to a TIFF by `packaging/macos/package.sh` at package time | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
-| `assets/app-icon/effectcraft-1024.png` | EffectCraft contributors | Original work: effectCraft app icon, 1024 px (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-macos-512.png` | EffectCraft contributors | Original work: effectCraft runtime Dock icon (macOS) (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-small.svg` | EffectCraft contributors | Original work: effectCraft app icon, light vector (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft.icns` | EffectCraft contributors | Original work: effectCraft macOS app icon (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-nightly.png` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (256 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-nightly-1024.png` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (padded macOS 1024 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-nightly-macos-512.png` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (padded macOS 512 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-nightly.ico` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (Windows 16-256 px, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft-nightly.icns` | EffectCraft contributors | Original work: Nightly derivative of the effectCraft app icon (macOS bundle, deep background) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft.ico` | EffectCraft contributors | Original work: effectCraft Windows app icon (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/effectcraft.svg` | EffectCraft contributors | Original work: effectCraft app icon, master vector (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/128x128/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 128x128 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/16x16/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 16x16 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/24x24/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 24x24 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/256x256/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 256x256 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/32x32/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 32x32 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/48x48/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 48x48 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/512x512/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 512x512 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor 64x64 (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/scalable/apps/ai.storyteller.effectcraft.svg` | EffectCraft contributors | Original work: effectCraft app icon, Linux hicolor scalable (owner's ArtCraft unicorn drawing, vectorised) | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
+| `apps/effectcraft-web/web/favicon.svg` | EffectStrike contributors (original vector artwork) | Copy of `assets/branding/EffectStrike-logo.svg`; see `assets/branding/EffectStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `packaging/macos/dmg/background.svg` | @XusBadia | Original work: macOS DMG Finder window background, inherited from EffectCraft | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/EffectStrike-logo.svg` | EffectStrike contributors (original vector artwork) | Original work; see `assets/branding/EffectStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/EffectStrike-logo.png` | EffectStrike contributors (original vector artwork) | Original work; see `assets/branding/EffectStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/icons/EffectStrike.ico` | EffectStrike contributors | Derived from `assets/branding/EffectStrike-logo.png`; see `assets/branding/icons/provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/icons/EffectStrike.iconset/*` | EffectStrike contributors | Derived from `assets/branding/EffectStrike-logo.png`; see `assets/branding/icons/provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `assets/branding/icons/hicolor/*` | EffectStrike contributors | Derived from `assets/branding/EffectStrike-logo.png` and `EffectStrike-logo.svg`; see `assets/branding/icons/provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
 | `crates/lottie/tests/fixtures/bouncing-ball.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (bouncing ball, eased position keys) | MIT OR Apache-2.0 |
 | `crates/lottie/tests/fixtures/shapes-gradient.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (star, rectangle, gradient fill, dashed stroke, trim paths) | MIT OR Apache-2.0 |
 | `crates/lottie/tests/fixtures/precomp-matte-text.json` | EffectCraft contributors | Original work: hand-written Lottie test fixture (precomp, track matte, parented text) | MIT OR Apache-2.0 |
@@ -90,15 +74,23 @@ Three small After Effects test projects of `crates/aep` are in this repository: 
 
 ## Screenshots
 
-Screenshots of EffectCraft itself, rendered headlessly, showing only procedurally generated demo content.
+Upstream EffectCraft screenshots were removed because they show the original application's branding. Retained EffectStrike hosted verification captures:
 
 | Asset | Author | Source | Licence |
 |---|---|---|---|
-| `docs/images/effectcraft-hero.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft main window) | MIT OR Apache-2.0 |
-| `docs/images/effectcraft-3d.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft Classic 3D) | MIT OR Apache-2.0 |
-| `docs/images/effectcraft-graph-editor.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft Graph Editor) | MIT OR Apache-2.0 |
-| `docs/images/effectcraft-effects.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft effects) | MIT OR Apache-2.0 |
-| `docs/images/effectcraft-render-queue.png` | EffectCraft contributors | Original work: screenshot of EffectCraft (EffectCraft Render Queue panel with the demo compositions queued for H.264 and ProRes export) | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-editor-windows2025-20261023.png` | EffectStrike contributors | [Successful hosted run 40019682910](https://github.com/Gerbzz/EffectStrike/actions/runs/40019682910), source `2ace3b77272434b4ff65635c1025105913f26862` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) |
+| `docs/images/effectstrike-home-ubuntu24.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted run 38717418028](https://github.com/Gerbzz/EffectStrike/actions/runs/38717418028), commit `11ffad2` | App UI: MIT OR Apache-2.0; embedded PWDS mark: `LicenseRef-PWDS-Brand` |
+| `docs/images/effectstrike-home-ubuntu24-cropped.png` | EffectStrike contributors; captured for Gerbzz | Pixel-exact crop of the Ubuntu Home capture above | App UI: MIT OR Apache-2.0; embedded PWDS mark: `LicenseRef-PWDS-Brand` |
+| `docs/images/effectstrike-editor-windows2025.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted Windows run 38753532962](https://github.com/Gerbzz/EffectStrike/actions/runs/38753532962), commit `d4a2b76` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-editor-windows2025-cropped.png` | EffectStrike contributors; captured for Gerbzz | Pixel-exact crop of the Windows editor capture above | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-editor-baseline-windows2025.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted Windows probe 38957719951](https://github.com/Gerbzz/EffectStrike/actions/runs/38957719951), commit `76ecce7` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-editor-blur-windows2025.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted Windows probe 38957719951](https://github.com/Gerbzz/EffectStrike/actions/runs/38957719951), commit `76ecce7` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-editor-blur-expression-windows2025.png` | EffectStrike contributors; captured for Gerbzz | [Green hosted Windows probe 38957719951](https://github.com/Gerbzz/EffectStrike/actions/runs/38957719951), commit `76ecce7` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-synthetic-render.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-synthetic-render-windows2025.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-effect-before.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-effect-after.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
+| `docs/images/effectstrike-expression-after.png` | EffectStrike contributors | Generated by `scripts/ci_synthetic_render.py` | MIT OR Apache-2.0 |
 
 ## Code-drawn assets (original work, MIT OR Apache-2.0)
 
@@ -159,23 +151,13 @@ configuration from these Apache-2.0 projects:
 | `crates/engine/src/tests/fixtures/object-matte-0.22.ecproj` | lisn0 | Original work, synthetic project saved by EffectCraft 0.22.0 | MIT OR Apache-2.0 |
 | `crates/engine/src/tests/fixtures/tracked-0.22.ecproj` | arnav-hiwarkar | Original work, synthetic project saved by EffectCraft 0.22.0 | MIT OR Apache-2.0 |
 
-## First-party brand marks
+## First-party brand mark in EffectStrike
 
-The ArtCraft name, wordmark and logos are trademarks of the ArtCraft Team. They are not open source and are not
-covered by the project licence; they may be used only unmodified and only as part of this repository and EffectCraft,
-under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt). Forks and modified versions must remove them
-(AGENTS.md §1.8).
+The upstream ArtCraft marks (`docs/brand/*`) and upstream unicorn app icons (`assets/app-icon/*`) were removed. The approved PWDS company mark is not covered by the open-source software licence; see [`assets/branding/LICENSE-brand.txt`](assets/branding/LICENSE-brand.txt).
 
 | File | Author | Source | Licence |
 |---|---|---|---|
-| `docs/brand/artcraft-logo-white.png` | ArtCraft Team | Original work: first-party ArtCraft brand mark (ArtCraft wordmark, light ink for dark backgrounds) | ArtCraft brand terms, not open source (`docs/brand/LICENSE-brand.txt`) |
-| `docs/brand/artcraft-logo-white.svg` | ArtCraft Team | Original work: first-party ArtCraft brand mark (ArtCraft wordmark, light ink for dark backgrounds) | ArtCraft brand terms, not open source (`docs/brand/LICENSE-brand.txt`) |
-| `docs/brand/artcraft-logo.png` | ArtCraft Team | Original work: first-party ArtCraft brand mark (ArtCraft wordmark (symbol + "ARTCRAFT"), dark ink for light backgrounds) | ArtCraft brand terms, not open source (`docs/brand/LICENSE-brand.txt`) |
-| `docs/brand/artcraft-logo.svg` | ArtCraft Team | Original work: first-party ArtCraft brand mark (ArtCraft wordmark (symbol + "ARTCRAFT"), dark ink for light backgrounds) | ArtCraft brand terms, not open source (`docs/brand/LICENSE-brand.txt`) |
-| `docs/brand/artcraft-mark-black.png` | ArtCraft Team | Original work: first-party ArtCraft brand mark (ArtCraft symbol ("A" mark), black) | ArtCraft brand terms, not open source (`docs/brand/LICENSE-brand.txt`) |
-| `docs/brand/artcraft-mark-black.svg` | ArtCraft Team | Original work: first-party ArtCraft brand mark (ArtCraft symbol ("A" mark), black) | ArtCraft brand terms, not open source (`docs/brand/LICENSE-brand.txt`) |
-| `docs/brand/artcraft-mark.png` | ArtCraft Team | Original work: first-party ArtCraft brand mark (ArtCraft symbol ("A" mark), blue) | ArtCraft brand terms, not open source (`docs/brand/LICENSE-brand.txt`) |
-| `docs/brand/artcraft-mark.svg` | ArtCraft Team | Original work: first-party ArtCraft brand mark (ArtCraft symbol ("A" mark), blue) | ArtCraft brand terms, not open source (`docs/brand/LICENSE-brand.txt`) |
+| `assets/branding/PWDS-logo.png` | Pro WebDev Solutions | [Approved Strike suite asset](https://github.com/Gerbzz/PWDS-Strike-Launcher/blob/main/assets/branding/PWDS-logo.png), Git blob `e6478d3dff4406c57679126e63c40282774fe843` | `LicenseRef-PWDS-Brand` (`assets/branding/LICENSE-brand.txt`) |
 
 - Appearance theme previews, drawn procedurally from original shapes: `crates/ui-egui/src/panels/settings.rs` (original work, MIT OR Apache-2.0).
 

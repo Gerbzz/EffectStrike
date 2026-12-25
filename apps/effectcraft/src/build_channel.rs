@@ -28,17 +28,17 @@ pub fn identity_matches(version: &str, sha: &str, date: &str) -> bool {
     date.len() == 10 && digits(date_digits) && date.as_bytes()[4] == b'-' && date.as_bytes()[7] == b'-' && date.replace('-', "") == date_digits
 }
 
-pub fn windows_icon_path(nightly: bool) -> &'static str {
-    if nightly { "../../assets/app-icon/effectcraft-nightly.ico" } else { "../../assets/app-icon/effectcraft.ico" }
+pub fn windows_icon_path(_nightly: bool) -> &'static str {
+    "../../assets/branding/icons/EffectStrike.ico"
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn windows_resource_uses_the_flavor_specific_icon_without_changing_stable() {
-        assert_eq!(windows_icon_path(false), "../../assets/app-icon/effectcraft.ico");
-        assert_eq!(windows_icon_path(true), "../../assets/app-icon/effectcraft-nightly.ico");
+    fn windows_resource_uses_the_approved_effectstrike_icon() {
+        assert_eq!(windows_icon_path(false), "../../assets/branding/icons/EffectStrike.ico");
+        assert_eq!(windows_icon_path(true), "../../assets/branding/icons/EffectStrike.ico");
     }
 
     #[test]

@@ -25,8 +25,8 @@ fn main() {
             std::process::exit(1);
         }
     };
-    println!("cargo:rerun-if-changed=../../assets/app-icon/effectcraft.ico");
-    println!("cargo:rerun-if-changed=../../assets/app-icon/effectcraft-nightly.ico");
+    println!("cargo:rerun-if-changed=../../assets/branding/icons/EffectStrike.ico");
+    println!("cargo:rerun-if-env-changed=EFFECTSTRIKE_REQUIRE_WINRES");
     println!("cargo:rerun-if-env-changed=EFFECTCRAFT_REQUIRE_WINRES");
     println!("cargo:rerun-if-env-changed=EFFECTCRAFT_VERSION");
     println!("cargo:rerun-if-env-changed=EFFECTCRAFT_OVERRIDE_VERSION");
@@ -67,19 +67,19 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(build_channel::windows_icon_path(nightly))
-        .set("ProductName", if nightly { "EffectCraft Nightly" } else { "EffectCraft" })
-        .set("FileDescription", if nightly { "EffectCraft Nightly motion graphics" } else { "EffectCraft motion graphics and visual effects" })
-        .set("LegalCopyright", "Copyright (c) 2026 The EffectCraft contributors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "effectcraft.exe")
-        .set("InternalName", "effectcraft");
+        .set("ProductName", if nightly { "EffectStrike Nightly" } else { "EffectStrike" })
+        .set("FileDescription", if nightly { "EffectStrike Nightly motion graphics" } else { "EffectStrike motion graphics and visual effects" })
+        .set("LegalCopyright", "Copyright (c) 2026 Pro WebDev Solutions and The EffectCraft contributors.")
+        .set("OriginalFilename", "effectstrike.exe")
+        .set("InternalName", "effectstrike");
     if nightly {
         // The Launcher checks the PE ProductVersion against the exact feed identity, not FileVersion.
         res.set("ProductVersion", &built_version);
     }
     if let Err(e) = res.compile() {
-        if std::env::var_os("EFFECTCRAFT_REQUIRE_WINRES").is_some() {
+        if std::env::var_os("EFFECTSTRIKE_REQUIRE_WINRES").is_some() || std::env::var_os("EFFECTCRAFT_REQUIRE_WINRES").is_some() {
             panic!("embedding Windows resources failed: {e}");
         }
-        println!("cargo:warning=effectcraft.exe built without icon/version resources: {e}");
+        println!("cargo:warning=effectstrike.exe built without icon/version resources: {e}");
     }
 }

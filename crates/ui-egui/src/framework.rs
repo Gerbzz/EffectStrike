@@ -61,11 +61,11 @@ pub fn install_headless(ctx: &egui::Context) {
     }
 }
 
-/// Who EffectCraft is to the framework's dialogs (the update dialogs show its name and icon).
+/// Who EffectStrike is to the framework's dialogs.
 pub(crate) fn host() -> Arc<Host> {
     Arc::new(
-        Host::builder(AppInfo { id: "effectcraft", name: "EffectCraft", version: env!("CARGO_PKG_VERSION") })
-            .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.effectcraft.png"))
+        Host::builder(AppInfo { id: "effectstrike", name: "EffectStrike", version: env!("CARGO_PKG_VERSION") })
+            .icon_png(include_bytes!("../../../assets/branding/icons/hicolor/128x128/apps/ai.storyteller.effectcraft.png"))
             .build(),
     )
 }

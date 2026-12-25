@@ -1,10 +1,13 @@
 [package]
 name = "effectcraft"
-description = "EffectCraft desktop app"
+description = "EffectStrike desktop app"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
-default-run = "effectcraft"
+default-run = "effectstrike"
+
+[[bin]]
+name = "effectstrike"
+path = "src/main.rs"
 
 [lints]
 workspace = true

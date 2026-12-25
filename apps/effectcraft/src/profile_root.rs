@@ -8,11 +8,11 @@ use craft_nightly::AppProfileSpec;
 use effectcraft_host::app_dirs::PORTABLE_MARKERS;
 
 pub const APP_ID: &str = "effectcraft";
-const DISPLAY_NAME: &str = "EffectCraft";
-const STABLE_DIR_NAMES: &[&str] = &["effectcraft", "EffectCraft"];
-const STABLE_PACKAGE_ID: &str = "ai.storyteller.effectcraft";
-const NIGHTLY_PACKAGE_ID: &str = "ai.storyteller.effectcraft.nightly";
-const FORBIDDEN_ENV_VARS: &[&str] = &["EFFECTCRAFT_CONFIG_DIR"];
+const DISPLAY_NAME: &str = "EffectStrike";
+const STABLE_DIR_NAMES: &[&str] = &["effectstrike", "EffectStrike", "effectcraft", "EffectCraft"];
+const STABLE_PACKAGE_ID: &str = "org.strike.effectstrike";
+const NIGHTLY_PACKAGE_ID: &str = "org.strike.effectstrike.nightly";
+const FORBIDDEN_ENV_VARS: &[&str] = &["EFFECTSTRIKE_CONFIG_DIR", "EFFECTCRAFT_CONFIG_DIR"];
 const FOLDER_ONLY_ENTRIES: &[&str] = &["Logs", "Plug-ins", "models", "helpers", "Caches", "Presets", "Scripts"];
 
 pub fn spec() -> AppProfileSpec {

@@ -236,6 +236,18 @@ impl EffectcraftApp {
             info.device_type,
             if info.driver.is_empty() { String::new() } else { format!(", {} {}", info.driver, info.driver_info) }
         ));
+        // Microsoft's hosted software DX12 adapter consistently rejects the Classic 3D
+        // shader after a long synchronous compile. It can still draw egui and CPU frames.
+        if cfg!(target_os = "windows")
+            && info.backend == eframe::wgpu::Backend::Dx12
+            && info.device_type == eframe::wgpu::DeviceType::Cpu
+            && info.name == "Microsoft Basic Render Driver"
+        {
+            let note = "GPU compositor skipped on Microsoft Basic Render Driver; using CPU compositing";
+            log::info!("{note}");
+            self.session.accel_note = Some(note.into());
+            return;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if self.spawn_gpu_build(ctx, rs) {
             return;

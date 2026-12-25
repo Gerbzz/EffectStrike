@@ -6,12 +6,10 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 /// Matches the `.desktop` file and hicolor icon name, so Wayland docks pick up the icon.
-pub const APP_ID: &str = "ai.storyteller.effectcraft";
+pub const APP_ID: &str = "org.strike.effectstrike";
 
-/// The Nightly window's own app id: a separate taskbar entry and Wayland class from stable. It is
-/// not the package/bundle identifier (`ai.storyteller.effectcraft.nightly`), which names the
-/// archive and the macOS bundle.
-pub const NIGHTLY_APP_ID: &str = "ai.storyteller.effectcraft.nightly-v1";
+/// The Nightly window's own app id: a separate taskbar entry and Wayland class from stable.
+pub const NIGHTLY_APP_ID: &str = "org.strike.effectstrike.nightly-v1";
 
 /// Immutable startup identity. The desktop host selects it before any UI or service is created.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,8 +46,8 @@ pub fn app_id() -> &'static str {
 /// The product name this launch shows: the window title, About and the version line.
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => "EffectCraft",
-        LaunchIdentity::NightlyV1 => "EffectCraft Nightly",
+        LaunchIdentity::Stable => "EffectStrike",
+        LaunchIdentity::NightlyV1 => "EffectStrike Nightly",
     }
 }
 
