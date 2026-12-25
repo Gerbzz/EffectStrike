@@ -3356,7 +3356,7 @@ dependencies = [
  "kurbo",
  "miniz_oxide 0.9.1",
  "serde_json",
- "skrifa 0.44.0",
+ "skrifa 0.47.0",
  "wasm-bindgen-test",
  "zune-jpeg",
 ]
@@ -3498,7 +3498,7 @@ dependencies = [
  "effectcraft-keyframe",
  "harfrust 0.12.0",
  "kurbo",
- "skrifa 0.44.0",
+ "skrifa 0.47.0",
  "unicode-bidi",
  "unicode-linebreak",
 ]
