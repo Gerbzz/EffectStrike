@@ -1041,9 +1041,9 @@ mod tests {
     fn runtime_icon_decodes_the_product_logo() {
         let approved = eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/branding/EffectStrike-logo.png")).unwrap();
         let actual = super::app_icon();
-        assert_eq!((actual.width, actual.height), (1024, 1024));
+        assert_eq!((actual.width, actual.height), (512, 512));
         assert_eq!(actual.rgba, approved.rgba);
-        assert_eq!(actual.rgba.len(), 1024 * 1024 * 4);
+        assert_eq!(actual.rgba.len(), 512 * 512 * 4);
         assert_eq!(actual.rgba[3], 0);
         assert!(actual.rgba.chunks_exact(4).any(|pixel| pixel[3] > 0));
     }

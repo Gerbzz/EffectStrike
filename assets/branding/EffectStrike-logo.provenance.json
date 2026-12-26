@@ -2,11 +2,11 @@
   "app": "EffectStrike",
   "created_utc": "2026-10-23",
   "source": "Original SVG artwork created for this application at the user's request.",
-  "method": "Original manually authored SVG paths/polygons; geometry-only, two solid colors; no gradients, shadows, text, animal, embedded bitmap, stock artwork, or external references.",
+  "method": "Approved v2 Instant-Recognition PWDS Strike 512x512 transparent-corner PNG and 7-size Windows ICO; paired SVG vector retained.",
   "description": "Offset compositing frames and a four-point effect spark.",
   "renderer": "Inkscape 1.4 (e7c3feb100, 2024-10-09), native SVG export at 1024 x 1024 pixels, transparent background opacity 0; no raster image editing.",
   "license": "MIT OR Apache-2.0",
-  "scope": "Product artwork in the README. Existing publisher marks, screenshots, runtime artwork, and packaged icons remain unchanged.",
+  "scope": "README product mark, runtime window/taskbar/Dock icons, and platform packaging icon exports. PWDS publisher mark unchanged.",
   "assets": {
     "svg": {
       "path": "assets/branding/EffectStrike-logo.svg",
@@ -15,14 +15,30 @@
     },
     "png": {
       "path": "assets/branding/EffectStrike-logo.png",
-      "sha256": "d53cdb8752db48d9b3a5c7b4d3f2b813cfa3e5408140ab7c2e1a752bf6a56181",
-      "git_blob_sha": "b951139f6f5552fa22c2520b21da374f9fa6edc8",
+      "sha256": "6b6ebd8029de8ab7ad6be9b83ff9ee4491ecc902b75ba2982bcb8c72cbb024bf",
+      "git_blob_sha": "3c2629afdb0d39721a1d1ee1d4ca5f121b0f3e9a",
       "dimensions": [
-        1024,
-        1024
+        512,
+        512
       ],
       "mode": "RGBA",
-      "decoded_rgba_sha256": "7a0ff535fdc2483a1127b4496d15496aac39fb341fb8de725c5a04d7656e3e30"
+      "decoded_rgba_sha256": "646652e27eeabf920535cf79f53a3108e9f5ad8b6b88b944ddd3d792897d558f"
+    },
+    "ico": {
+      "path": "assets/branding/icons/EffectStrike.ico",
+      "sha256": "1a0935ad5c6c0edebf89ef2456453a0a97afa14f883677da43faa53aa5db9d75",
+      "git_blob_sha": "9e7b20095c3fc6879ebcb8f4f341bd69bf3dce45",
+      "bytes": 154787,
+      "sizes": [
+        16,
+        24,
+        32,
+        48,
+        64,
+        128,
+        256
+      ]
     }
-  }
+  },
+  "updated_utc": "2026-12-26"
 }
