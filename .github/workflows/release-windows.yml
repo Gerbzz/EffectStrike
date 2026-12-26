@@ -2,12 +2,19 @@ name: Release Windows x64
 
 on:
   workflow_dispatch:
+    inputs:
+      require_signed:
+        description: 'Fail the build if Azure Artifact Signing is not configured'
+        required: false
+        type: boolean
+        default: false
   push:
     tags:
       - 'v*'
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: release-windows-${{ github.ref }}
@@ -27,6 +34,9 @@ jobs:
   build-windows-x64:
     runs-on: windows-latest
     timeout-minutes: 90
+    permissions:
+      contents: write
+      id-token: write
 
     steps:
       - name: Checkout repository
@@ -97,12 +107,14 @@ jobs:
           }
           & (Join-Path $binDir $env:CLI_BINARY_NAME) --version
 
-      - name: Package portable zip and build-manifest.json
+      - name: Stage portable release files
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           $binDir = Join-Path 'target' "$env:RUST_TARGET\release"
           $distDir = Join-Path $PWD 'dist'
           $stageDir = Join-Path $distDir 'stage'
+          Remove-Item -Recurse -Force $distDir -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
 
           $guiSrc = Join-Path $binDir $env:BINARY_NAME
@@ -117,12 +129,128 @@ jobs:
             }
           }
 
+      - name: Check Windows signing configuration
+        id: sign_cfg
+        shell: pwsh
+        env:
+          REQUIRE_SIGNED: ${{ github.event.inputs.require_signed || inputs.require_signed }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT || secrets.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT || secrets.AZURE_SIGNING_ACCOUNT }}
+          AZURE_CERT_PROFILE: ${{ vars.AZURE_CERT_PROFILE || secrets.AZURE_CERT_PROFILE }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $clientId = "$($env:AZURE_CLIENT_ID)".Trim()
+          $tenantId = "$($env:AZURE_TENANT_ID)".Trim()
+          $clientSecret = "$($env:AZURE_CLIENT_SECRET)".Trim()
+          $endpoint = "$($env:AZURE_SIGNING_ENDPOINT)".Trim()
+          $account = "$($env:AZURE_SIGNING_ACCOUNT)".Trim()
+          $profile = "$($env:AZURE_CERT_PROFILE)".Trim()
+
+          $enabled = (-not [string]::IsNullOrWhiteSpace($clientId)) `
+            -and (-not [string]::IsNullOrWhiteSpace($tenantId)) `
+            -and (-not [string]::IsNullOrWhiteSpace($endpoint)) `
+            -and (-not [string]::IsNullOrWhiteSpace($account)) `
+            -and (-not [string]::IsNullOrWhiteSpace($profile))
+          $useOidc = $enabled -and [string]::IsNullOrWhiteSpace($clientSecret)
+
+          $enabledStr = if ($enabled) { 'true' } else { 'false' }
+          $useOidcStr = if ($useOidc) { 'true' } else { 'false' }
+
+          "enabled=$enabledStr" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "use_oidc=$useOidcStr" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "endpoint=$endpoint" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "account=$account" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "profile=$profile" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "SIGNING_ENABLED=$enabledStr" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+          if (-not $enabled) {
+            if ($env:REQUIRE_SIGNED -eq 'true') {
+              throw 'Azure Artifact Signing is required (require_signed=true), but signing credentials/configuration are missing.'
+            }
+            Write-Output '::warning::Azure Artifact Signing not configured; building unsigned release artifacts.'
+          } else {
+            $mode = if ($useOidc) { 'OIDC' } else { 'Service Principal' }
+            Write-Output "Azure Artifact Signing enabled ($mode): account=$account, profile=$profile, endpoint=$endpoint"
+          }
+
+      - name: Azure Login (OIDC)
+        if: steps.sign_cfg.outputs.enabled == 'true' && steps.sign_cfg.outputs.use_oidc == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: ${{ secrets.AZURE_SUBSCRIPTION_ID == '' }}
+
+      - name: Sign staged Windows binaries (OIDC)
+        if: steps.sign_cfg.outputs.enabled == 'true' && steps.sign_cfg.outputs.use_oidc == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ steps.sign_cfg.outputs.endpoint }}
+          signing-account-name: ${{ steps.sign_cfg.outputs.account }}
+          certificate-profile-name: ${{ steps.sign_cfg.outputs.profile }}
+          files-folder: ${{ github.workspace }}\dist\stage
+          files-folder-filter: 'exe,msi'
+          files-folder-recurse: true
+          file-digest: 'SHA256'
+          timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
+          timestamp-digest: 'SHA256'
+
+      - name: Sign staged Windows binaries (Service Principal)
+        if: steps.sign_cfg.outputs.enabled == 'true' && steps.sign_cfg.outputs.use_oidc != 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ steps.sign_cfg.outputs.endpoint }}
+          signing-account-name: ${{ steps.sign_cfg.outputs.account }}
+          certificate-profile-name: ${{ steps.sign_cfg.outputs.profile }}
+          files-folder: ${{ github.workspace }}\dist\stage
+          files-folder-filter: 'exe,msi'
+          files-folder-recurse: true
+          file-digest: 'SHA256'
+          timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
+          timestamp-digest: 'SHA256'
+
+      - name: Verify Authenticode signatures
+        if: steps.sign_cfg.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stageDir = 'dist\stage'
+          $files = @(Get-ChildItem -LiteralPath $stageDir -Recurse -File | Where-Object { $_.Extension -in @('.exe', '.msi') })
+          if ($files.Count -eq 0) {
+            throw "No staged .exe or .msi files found under $stageDir to verify."
+          }
+          foreach ($f in $files) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $f.FullName
+            if ($sig.Status -ne 'Valid') {
+              throw "Invalid Authenticode signature on $($f.FullName): Status=$($sig.Status) ($($sig.StatusMessage))"
+            }
+            Write-Output "Verified Authenticode signature: $($f.Name) ($($sig.SignerCertificate.Subject))"
+          }
+
+      - name: Package portable zip and build-manifest.json
+        shell: pwsh
+        env:
+          SIGNING_ENABLED: ${{ steps.sign_cfg.outputs.enabled }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $distDir = Join-Path $PWD 'dist'
+          $stageDir = Join-Path $distDir 'stage'
+          $stagedGui = Join-Path $stageDir $env:BINARY_NAME
+          $stagedCli = Join-Path $stageDir $env:CLI_BINARY_NAME
+
           $zipPath = Join-Path $distDir $env:ZIP_NAME
           if (Test-Path -LiteralPath $zipPath) { Remove-Item -Force -LiteralPath $zipPath }
           Compress-Archive -Path (Join-Path $stageDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
 
-          $binarySha = (Get-FileHash -LiteralPath $guiSrc -Algorithm SHA256).Hash.ToLowerInvariant()
-          $cliSha = (Get-FileHash -LiteralPath $cliSrc -Algorithm SHA256).Hash.ToLowerInvariant()
+          $binarySha = (Get-FileHash -LiteralPath $stagedGui -Algorithm SHA256).Hash.ToLowerInvariant()
+          $cliSha = (Get-FileHash -LiteralPath $stagedCli -Algorithm SHA256).Hash.ToLowerInvariant()
           $zipSha = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 
           $manifest = [ordered]@{
@@ -139,6 +267,7 @@ jobs:
             cli_binary_sha256 = $cliSha
             zip_name = $env:ZIP_NAME
             zip_sha256 = $zipSha
+            signed = ($env:SIGNING_ENABLED -eq 'true')
             built_at = '${{ steps.meta.outputs.built_at }}'
           }
           $manifestPath = Join-Path $distDir 'build-manifest.json'
