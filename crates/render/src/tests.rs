@@ -22,6 +22,7 @@ mod mask_feather;
 mod motion_tile;
 mod nested;
 mod paint;
+mod placement;
 mod plugin_params;
 mod proxy_cache;
 mod raster_clip;
@@ -44,6 +45,42 @@ fn setup() -> (Project, ItemId, Comp) {
 fn solid(p: &mut Project, comp: &Comp, color: [f32; 3], w: u32, h: u32) -> effectcraft_project::Layer {
     let sid = p.add_item("Solid", Label::Red, None, ItemKind::Solid(Solid { color, width: w, height: h, pixel_aspect: 1.0 }));
     build::layer(p, comp, "Solid", LayerSource::Solid { item: sid }, (w, h), None)
+}
+
+#[test]
+fn frame_lookup_matches_parent_walk_across_edits_and_samples() {
+    let (mut p, cid, mut comp) = setup();
+    let mut child = solid(&mut p, &comp, [1.0; 3], 10, 10);
+    let mut parent = build::layer(&mut p, &comp, "Parent", LayerSource::Null, (10, 10), None);
+    parent.props.prop_mut("transform/position").unwrap().keys =
+        vec![Keyframe::new(Tick::ZERO, Value::Vec3([1.0; 3])), Keyframe::new(Tick::from_seconds_f64(1.0), Value::Vec3([5.0; 3]))];
+    child.parent = Some(parent.id);
+    comp.layers.push(child);
+    comp.layers.push(parent);
+
+    let check = |c: &Comp| {
+        let lookup = crate::eval::FrameLookup::new(c);
+        let r = crate::Renderer { frame_lookup: Some(&lookup), ..crate::Renderer::new(&p, &crate::NoFootage, Default::default()) };
+        for t in [Tick::ZERO, Tick::from_seconds_f64(0.5)] {
+            let ctx = crate::EvalCtx::new(&p, cid, c, t);
+            for layer in &c.layers {
+                assert_eq!(r.world_matrix(&ctx, layer), ctx.world_matrix(layer));
+            }
+        }
+    };
+    check(&comp);
+    // A malformed stack can repeat an ID. The first matching parent still wins.
+    let mut duplicate = comp.layers[1].clone();
+    duplicate.props.prop_mut("transform/position").unwrap().keys.clear();
+    comp.layers.push(duplicate);
+    check(&comp);
+    comp.layers.pop();
+    comp.layers.reverse();
+    check(&comp);
+    comp.layers[0].parent = Some(comp.layers[1].id);
+    check(&comp);
+    comp.layers.remove(0);
+    check(&comp);
 }
 
 #[test]
