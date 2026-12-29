@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="154" viewBox="0 0 960 154" role="img" aria-labelledby="title desc">
+  <title id="title">Three core workflows in EffectStrike</title>
+  <desc id="desc">Compose layered timelines, apply 308 effects and SAM 2 rotoscoping, and render via the queue or CLI.</desc>
+  <defs>
+    <linearGradient id="base" x2="1" y2=".35">
+      <stop stop-color="#141320"/>
+      <stop offset=".55" stop-color="#10131e"/>
+      <stop offset="1" stop-color="#0d121d"/>
+    </linearGradient>
+    <radialGradient id="violet">
+      <stop stop-color="#8b5cf6" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sky">
+      <stop stop-color="#60a5fa" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="edge"><rect x="1" y="1" width="958" height="152" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)">
+    <path fill="url(#base)" d="M0 0h960v154H0z"/>
+    <ellipse fill="url(#violet)" cx="155" cy="44" rx="185" ry="112"/>
+    <ellipse fill="url(#sky)" cx="485" cy="40" rx="182" ry="118"/>
+    <ellipse fill="url(#violet)" cx="802" cy="44" rx="160" ry="110"/>
+    <path fill="none" stroke="#fff" stroke-opacity=".17" d="M320 39v76m320-76v76"/>
+    <g fill="none" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Pillar 1: Stacked composition layers + keyframe diamond -->
+      <g stroke="#c4b5fd">
+        <path d="M160 28 192 43 160 58 128 43Z"/>
+        <path d="M132 56 160 69 188 56"/>
+        <path d="M132 68 160 81 188 68"/>
+      </g>
+      <!-- Pillar 2: Sparkle VFX & Roto wand burst -->
+      <g stroke="#7dd3fc">
+        <path d="M480 26c3 14 7 18 21 21-14 3-18 7-21 21-3-14-7-18-21-21 14-3 18-7 21-21Z"/>
+        <path d="M452 62l-8 16m56-48v10m-5-5h10"/>
+      </g>
+      <!-- Pillar 3: Render frame + export play badge -->
+      <g stroke="#c4b5fd">
+        <rect x="766" y="30" width="68" height="48" rx="10"/>
+        <path d="M768 42h64"/>
+        <path d="M793 52l16 9-16 9Z" fill="#c4b5fd"/>
+      </g>
+    </g>
+    <g text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="600" fill="#f8f7ff">
+      <text x="160" y="122">Compose</text>
+      <text x="480" y="122">Effects &amp; Roto</text>
+      <text x="800" y="122">Render &amp; CLI</text>
+    </g>
+  </g>
+  <rect x="1" y="1" width="958" height="152" rx="22" stroke="#424660" stroke-width="2" fill="none"/>
+</svg>
