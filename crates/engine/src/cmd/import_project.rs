@@ -25,7 +25,7 @@ fn read_project(s: &Session, path: &str) -> Result<(Project, Option<String>, Str
     let (bytes, document, _) = super::file::read_document(s, path, &format!("cannot read {path}"))?;
     let text = String::from_utf8(bytes).map_err(|_| bad(C, format!("{path} is not a text project file")))?;
     let text = if crate::xml_project::is_xml(&text) { crate::xml_project::from_xml(&text).map_err(EngineError::Other)? } else { text };
-    let project = Project::from_json(&text).map_err(|e| bad(C, format!("{path} is not a project EffectCraft can open: {e}")))?;
+    let project = Project::from_json(&text).map_err(|e| bad(C, format!("{path} is not a project EffectStrike can open: {e}")))?;
     Ok((project, effectcraft_project::saved_by(&text), document))
 }
 
@@ -113,7 +113,7 @@ fn import_project(s: &mut Session, p: &Value) -> Result<Value> {
         warnings.push(format!("channel selection can't be animated: kept the first value of {}", lost.join(", ")));
     }
     if let Some(v) = saved_by.as_deref().filter(|v| effectcraft_project::is_newer_version(v, effectcraft_project::APP_VERSION)) {
-        warnings.push(format!("saved by EffectCraft {v}, newer than this version ({})", effectcraft_project::APP_VERSION));
+        warnings.push(format!("saved by EffectStrike {v}, newer than this version ({})", effectcraft_project::APP_VERSION));
     }
     if !missing.is_empty() {
         warnings.push(format!("{} footage file{} missing", missing.len(), if missing.len() == 1 { " is" } else { "s are" }));

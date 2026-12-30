@@ -94,6 +94,18 @@ fn e2e_zero_dead_controls_and_real_wiring() {
     assert_eq!(h.state().auto.find("header.about").expect("header.about").label, "About EffectStrike");
     assert_eq!(h.state().auto.find("header.web").expect("header.web").label, "EffectStrike Project Page");
 
+    // 3b. Zero upstream EffectCraft/ArtCraft commands leak into Command Palette / Shortcuts, and default shortcut preset is EffectStrike.
+    assert_eq!(effectcraft_engine::shortcuts::DEFAULT_PRESET, "EffectStrike Default");
+    let leaked_cmds: Vec<&str> = effectcraft_engine::command_specs()
+        .iter()
+        .filter(|c| {
+            let l = c.label.to_ascii_lowercase();
+            l.contains("effectcraft") || l.contains("artcraft")
+        })
+        .map(|c| c.id)
+        .collect();
+    assert!(leaked_cmds.is_empty(), "upstream EffectCraft/ArtCraft commands leaked into command_specs: {leaked_cmds:?}");
+
     // 4. Check for Updates opens releases page cleanly instead of showing a dead disabled toast.
     let ctx = h.ctx.clone();
     effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "app.checkForUpdates", json!({})).unwrap();
@@ -364,14 +376,18 @@ fn e2e_layout_zero_toast_collision_and_clipping_across_viewports() {
                 preview.height()
             );
 
-            // 4. P1 check: Viewer bottom bar fits Show Snapshot & Timecode inside bar bounds at 1280+ widths.
+            // 4. P1 check: Viewer bottom bar fits Show Snapshot cleanly at every viewport (including 1024x768) and Timecode at 1280+.
+            let bar = rect_of(&h, "viewer.controls");
+            let snap = rect_of(&h, "viewer.showSnapshot");
+            assert!(
+                snap.max.x <= bar.max.x + 0.5,
+                "{w}x{h_px} {theme:?}: viewer Show Snapshot clipped (bar={bar:?}, showSnapshot={snap:?})"
+            );
             if w >= 1280.0 {
-                let bar = rect_of(&h, "viewer.controls");
-                let snap = rect_of(&h, "viewer.showSnapshot");
                 let tc = rect_of(&h, "viewer.timecode");
                 assert!(
-                    snap.max.x <= bar.max.x + 0.5 && tc.max.x <= bar.max.x + 0.5,
-                    "{w}x{h_px} {theme:?}: viewer controls clipped (bar={bar:?}, showSnapshot={snap:?}, timecode={tc:?})"
+                    tc.max.x <= bar.max.x + 0.5,
+                    "{w}x{h_px} {theme:?}: viewer timecode clipped (bar={bar:?}, timecode={tc:?})"
                 );
             }
         }

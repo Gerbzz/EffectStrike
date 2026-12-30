@@ -75,8 +75,8 @@ fn file_path(it: &Item) -> &str {
 
 /// Optional columns: (key, header, width).
 pub const COLUMNS: [(&str, &str, f32); 6] = [
-    ("type", "Type", 84.0),
-    ("size", "Size", 56.0),
+    ("type", "Type", 74.0),
+    ("size", "Size", 46.0),
     ("duration", "Media Duration", 100.0),
     ("fps", "Frame Rate", 72.0),
     ("path", "File Path", 220.0),
@@ -1573,21 +1573,15 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
         }
         let name_rect = Rect::from_min_max(pos2(x0 + 28.0, r.min.y + 2.0), pos2(r.min.x + name_w + 2.0, r.max.y - 2.0));
         if !cell_edit(app, ui, &mut actions, &editing, id.0, "name", name_rect) {
-            // The selected item's name sits in a light cell with dark text.
-            if selected {
-                let g = lp.layout_no_wrap(it.name.clone(), Tokens::ui(12.0), Color32::BLACK);
-                let cell = Rect::from_min_max(pos2(x0 + 27.0, r.min.y + 1.0), pos2((x0 + 33.0 + g.size().x).min(name_clip.max.x), r.max.y - 1.0));
-                lp.with_clip_rect(name_clip.expand2(vec2(3.0, 0.0))).rect_filled(cell, 0.0, Color32::from_rgb(0xa6, 0xa6, 0xa6));
-            }
             // Long names end in "…" before the label column instead of being cut mid-glyph.
             widgets::text_fit(
                 &lp.with_clip_rect(name_clip),
                 pos2(x0 + 30.0, r.center().y),
                 Align2::LEFT_CENTER,
                 &it.name,
-                Tokens::ui(12.0),
+                if selected { Tokens::medium(12.0) } else { Tokens::ui(12.0) },
                 name_clip.max.x - (x0 + 30.0) - 2.0,
-                if selected { Color32::from_gray(0x16) } else { t.text },
+                if selected { t.tab_text_active } else { t.text },
             );
         }
         label_swatch(app, ui, &g, it, label_x, selected, &mut actions);

@@ -203,7 +203,7 @@ fn agents(ctx: &egui::Context, control_port: Option<u16>) -> effectcraft_ui_egui
     let save_dir = dir.clone();
     let save: effectcraft_ui_egui::agents::SaveFn = Box::new(move |settings| match &save_dir {
         Some(dir) => cli::write_settings(dir, settings).map_err(|e| format!("couldn't save the agent settings: {e}")),
-        None => Err("EffectCraft has no settings folder (no home folder), so the agent settings can't be saved".into()),
+        None => Err("EffectStrike has no settings folder (no home folder), so the agent settings can't be saved".into()),
     });
     let agents = effectcraft_ui_egui::agents::Agents::new(dir, env!("EFFECTCRAFT_BUILT_VERSION").to_string(), switch, settings, save, Box::new(agent_scope));
     match control_port {
@@ -607,10 +607,10 @@ fn run_desktop(reporter: &crash_report::Shutdown, arguments: &[std::ffi::OsStrin
             app.set_gpu_failure_bridge(gpu_failures);
             app.ui.start_screen = show_home;
             let interruption = if previous_nightly_unclean {
-                Some("The previous EffectCraft Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent.")
+                Some("The previous EffectStrike Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent.")
             } else if session_health_warning {
                 Some(
-                    "EffectCraft Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable.",
+                    "EffectStrike Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable.",
                 )
             } else {
                 None

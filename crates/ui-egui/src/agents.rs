@@ -59,7 +59,7 @@ impl Agents {
             scope_for,
             channel: None,
             scope: None,
-            default_folder: craft_control::agents::default_folder("EffectCraft"),
+            default_folder: craft_control::agents::default_folder("EffectStrike"),
         }
     }
 

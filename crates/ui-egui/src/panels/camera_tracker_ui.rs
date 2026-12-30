@@ -364,10 +364,11 @@ fn banner(app: &mut EffectcraftApp, painter: &egui::Painter, map: &ViewerMap, ec
         let (w, h) = effectcraft_engine::render::source_size(&app.session.project, layer);
         let c = m.apply(gv2(w as f64 / 2.0, h as f64 / 2.0));
         let at = map.to_screen([c.x, c.y]);
-        let galley = painter.layout_no_wrap(text.clone(), Tokens::medium(13.0), Color32::WHITE);
+        let ink = if color == app.tokens.accent { app.tokens.on_accent } else { Color32::WHITE };
+        let galley = painter.layout_no_wrap(text.clone(), Tokens::medium(13.0), ink);
         let r = Rect::from_center_size(at, galley.size() + vec2(28.0, 14.0)).intersect(map.area);
         painter.rect_filled(r, 3.0, color);
-        painter.galley(pos2(r.center().x - galley.size().x / 2.0, r.center().y - galley.size().y / 2.0), galley, Color32::WHITE);
+        painter.galley(pos2(r.center().x - galley.size().x / 2.0, r.center().y - galley.size().y / 2.0), galley, ink);
         app.auto.add(id, r, &text);
     };
     if let Some((cc, cl, _)) = app.session.camera_target()
@@ -376,7 +377,8 @@ fn banner(app: &mut EffectcraftApp, painter: &egui::Painter, map: &ViewerMap, ec
         && let Some(layer) = comp.layer(cl)
         && layer.is_active_at(time)
     {
-        draw(app, layer, pr.banner(), Color32::from_rgba_unmultiplied(0x1d, 0x4f, 0x9c, 0xe0), "viewer.cameraBanner");
+        let accent = app.tokens.accent;
+        draw(app, layer, pr.banner(), accent, "viewer.cameraBanner");
         return;
     }
     // A failed solve: tracks without a solve while nothing is running or queued.

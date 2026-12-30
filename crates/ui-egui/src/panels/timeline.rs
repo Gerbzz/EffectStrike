@@ -64,9 +64,6 @@ fn classic_geometry_row(comp: &Comp, l: &Layer) -> bool {
     comp.renderer == effectcraft_engine::project::Renderer::Classic3D && l.is_3d() && matches!(l.source, LayerSource::Text | LayerSource::Shape)
 }
 
-/// Background of the selected layer's name cell.
-const SELECTED_NAME_BG: Color32 = Color32::from_rgb(0xa6, 0xa6, 0xa6);
-
 /// A layer bar's fill: the label colour muted toward grey (a little brighter when selected).
 pub(crate) fn bar_color(label: Color32, selected: bool) -> Color32 {
     let k = if selected { 0.62 } else { 0.45 };
@@ -485,7 +482,7 @@ const PROPERTY_NAME_MIN_WIDTH: f32 = 36.0;
 const PROPERTY_VALUE_GAP: f32 = 4.0;
 /// The space between the end of a property's name and the start of its value.
 const PROPERTY_NAME_VALUE_GAP: f32 = 6.0;
-const PROPERTY_POPUP_W: f32 = 150.0;
+const PROPERTY_POPUP_W: f32 = 190.0;
 const PROPERTY_VECTOR_LINK_W: f32 = 18.0;
 const PROPERTY_VECTOR_SEPARATOR_W: f32 = 8.0;
 const MODES_W: f32 = 92.0 + 112.0;
@@ -4166,20 +4163,12 @@ fn layer_name(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc: &RowC
             ctx.data_mut(|d| d.insert_temp(rename_id, (rl, buf)));
         }
     } else {
-        // The selected layer's name sits in a light cell with dark text.
-        let name_col = if is_sel { Color32::from_gray(0x16) } else { t.text };
+        let name_col = if is_sel { t.tab_text_active } else { t.text };
+        let name_font = if is_sel { Tokens::medium(12.0) } else { Tokens::ui(12.0) };
         // Evaluated once: a Source Text expression runs per call.
         let name = display_name(app, layer, Some(ectx));
-        if is_sel {
-            let g = lp.layout_no_wrap(name.clone(), Tokens::ui(12.0), name_col);
-            let cell = Rect::from_min_max(
-                pos2(name_rect.min.x - 3.0, r.min.y + 1.0),
-                pos2((name_rect.min.x + g.size().x + 4.0).max(name_rect.max.x).min(name_rect.max.x + 2.0), r.max.y - 1.0),
-            );
-            lp.rect_filled(cell, 0.0, SELECTED_NAME_BG);
-        }
         let lpn = lp.with_clip_rect(name_rect.intersect(lp.clip_rect()));
-        lpn.text(pos2(name_rect.min.x, cy), Align2::LEFT_CENTER, name, Tokens::ui(12.0), name_col);
+        lpn.text(pos2(name_rect.min.x, cy), Align2::LEFT_CENTER, name, name_font, name_col);
     }
 }
 

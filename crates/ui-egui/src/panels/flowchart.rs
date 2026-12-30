@@ -252,7 +252,7 @@ fn kind_style(kind: &str) -> (Icon, Color32) {
         "footage" => (Icon::Footage, Color32::from_rgb(0x3c, 0x6e, 0x58)),
         "solid" => (Icon::Solid, Color32::from_rgb(0x6a, 0x58, 0x3a)),
         "effect" => (Icon::Fx, Color32::from_rgb(0x6c, 0x44, 0x6e)),
-        _ => (Icon::Null, Color32::from_rgb(0x44, 0x48, 0x52)),
+        _ => (Icon::Null, Color32::from_rgb(0x48, 0x48, 0x48)),
     }
 }
 

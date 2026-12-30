@@ -92,8 +92,9 @@ pub(crate) fn hot_number_width(ui: &Ui, id: egui::Id, value: f64, decimals: usiz
 }
 
 fn hot_number_text(ui: &Ui, value: f64, decimals: usize, suffix: &str, color: Color32) -> std::sync::Arc<egui::Galley> {
-    // Tabular monospace numerals prevent horizontal jitter while scrubbing numeric parameters.
-    ui.painter().layout_no_wrap(format!("{value:.decimals$}{suffix}"), Tokens::mono(11.5), color)
+    // Tabular monospace numerals prevent horizontal jitter while scrubbing numeric parameters
+    // and visually match Inter 12 pt x-height without overflowing 3D vector columns.
+    ui.painter().layout_no_wrap(format!("{value:.decimals$}{suffix}"), Tokens::mono(11.0), color)
 }
 
 /// [`hot_number_at`] with an explicit accessible name for assistive technology.

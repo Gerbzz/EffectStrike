@@ -38,9 +38,9 @@ impl Syntax {
                 keyword: Color32::from_rgb(0xc6, 0x8a, 0xe6),
                 number: Color32::from_rgb(0xe0, 0xb4, 0x6c),
                 string: Color32::from_rgb(0x9c, 0xd0, 0x7a),
-                comment: Color32::from_rgb(0x80, 0x88, 0x90),
+                comment: Color32::from_rgb(0x85, 0x85, 0x85),
                 api: Color32::from_rgb(0x6c, 0xb8, 0xf0),
-                bracket_bg: Color32::from_rgb(0x4a, 0x55, 0x6a),
+                bracket_bg: Color32::from_rgb(0x4a, 0x33, 0x1e),
             }
         }
     }

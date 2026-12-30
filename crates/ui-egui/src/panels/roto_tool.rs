@@ -320,7 +320,7 @@ fn run_stroke(app: &mut EffectcraftApp, layer: u64, kind: &str, points: &[[f64; 
 /// doubtful, red when it is not, slate when the object was absent.
 pub(crate) fn trust_color(confidence: f32, occluded: bool) -> Color32 {
     if occluded {
-        Color32::from_rgb(110, 118, 150)
+        Color32::from_rgb(122, 122, 122)
     } else if confidence >= 0.85 {
         Color32::from_rgb(70, 200, 90)
     } else if confidence >= 0.5 {
@@ -350,7 +350,7 @@ pub fn span_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, 
     if let Some(base) = d.base {
         let sp = Rect::from_min_max(pos2(x_of(d.span[0] as f64), track.min.y), pos2(x_of(d.span[1] as f64 + 1.0), track.max.y));
         let frozen = fx::is_frozen(&params);
-        p.rect_filled(sp, 2.0, if frozen { Color32::from_rgb(60, 110, 190) } else { Color32::from_rgb(90, 90, 96) });
+        p.rect_filled(sp, 2.0, if frozen { t.accent } else { Color32::from_rgb(90, 90, 90) });
         // Computed frames: green, or (frames a tracker followed) coloured by its confidence, with
         // frames where the object was absent in slate.
         let trust = app.session.roto_trust(cid, layer.id, uid);

@@ -61,7 +61,7 @@ impl EffectcraftApp {
             if let Some(scope) = &req.agent
                 && self.agents.as_ref().is_some_and(|a| !a.still_allows(scope))
             {
-                let _ = req.reply.send(json!({"ok": false, "error": "agents may no longer use EffectCraft: the request was not run"}));
+                let _ = req.reply.send(json!({"ok": false, "error": "agents may no longer use EffectStrike: the request was not run"}));
                 continue;
             }
             // Input another agent scope queued runs first, under its own gate: a request with other
@@ -762,11 +762,13 @@ impl EffectcraftApp {
             let summary = m.lines().next().unwrap_or_default().to_owned();
             let galley = ui.painter().layout_no_wrap(summary, Tokens::ui(12.0), t.text);
             let toast_size = galley.size() + egui::vec2(24.0, 14.0);
-            // Lift the toast cleanly above the Timeline footer (38 pt tall) so it never overlaps
-            // "Toggle Switches / Modes" or the zoom slider at bottom-left.
+            // Center horizontally above the Timeline footer (38 pt tall) so the toast never
+            // overlaps "Toggle Switches / Modes", the zoom slider, or Timeline layer names.
             let bottom_clearance = 52.0;
             let y = (full.max.y - bottom_clearance - toast_size.y - lift).max(full.min.y + 72.0);
-            let r = egui::Rect::from_min_size(egui::pos2(full.min.x + 16.0, y), toast_size);
+            let max_x = (full.max.x - toast_size.x - 16.0).max(full.min.x + 16.0);
+            let x = (full.center().x - toast_size.x * 0.5).clamp(full.min.x + 16.0, max_x);
+            let r = egui::Rect::from_min_size(egui::pos2(x, y), toast_size);
             let shadow = ui.style().visuals.popup_shadow.as_shape(r, t.radius);
             ui.painter().add(shadow);
             ui.painter().rect_filled(r, t.radius, t.panel_bg);

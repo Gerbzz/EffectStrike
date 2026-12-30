@@ -878,7 +878,7 @@ fn export_template(s: &mut Session, p: &Value) -> Result<Value> {
     let manifest = json!({
         "format": TEMPLATE_FORMAT,
         "version": TEMPLATE_VERSION,
-        "generator": format!("EffectCraft {}", env!("CARGO_PKG_VERSION")),
+        "generator": format!("EffectStrike {}", env!("CARGO_PKG_VERSION")),
         "name": name,
         "comp": cid.0,
         "compName": comp_name,
@@ -915,12 +915,12 @@ pub fn read_template(bytes: &[u8]) -> std::result::Result<(Value, Project, Vec<(
 pub(crate) fn parse_template(entries: &[(String, Vec<u8>)]) -> std::result::Result<(Value, Project), String> {
     let get = |n: &str| entries.iter().find(|(k, _)| k == n).map(|(_, v)| v.as_slice());
     let manifest: Value =
-        serde_json::from_slice(get("manifest.json").ok_or("not an EffectCraft template (no manifest.json)")?).map_err(|e| format!("manifest.json: {e}"))?;
+        serde_json::from_slice(get("manifest.json").ok_or("not an EffectStrike template (no manifest.json)")?).map_err(|e| format!("manifest.json: {e}"))?;
     if manifest.get("format").and_then(Value::as_str) != Some(TEMPLATE_FORMAT) {
-        return Err("not an EffectCraft template".into());
+        return Err("not an EffectStrike template".into());
     }
     if manifest.get("version").and_then(Value::as_u64).unwrap_or(0) > TEMPLATE_VERSION as u64 {
-        return Err("the template was made by a newer EffectCraft".into());
+        return Err("the template was made by a newer EffectStrike".into());
     }
     let text = std::str::from_utf8(get("project.ecproj").ok_or("template has no project.ecproj")?).map_err(|e| e.to_string())?;
     let mut project = Project::from_json(text).map_err(|e| e.to_string())?;

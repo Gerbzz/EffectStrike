@@ -158,7 +158,7 @@ pub fn encode_thumb(img: &egui::ColorImage) -> String {
                 let p = img.pixels[fy as usize * w + fx as usize];
                 [p.r(), p.g(), p.b()]
             } else {
-                [0x16, 0x17, 0x1c]
+                [0x12, 0x12, 0x12]
             };
             for v in c {
                 out.push_str(&format!("{v:02x}"));
@@ -468,7 +468,7 @@ fn home_page(
     y += 42.0;
     // Column headings (Name / Opened / Size / Kind, as in After Effects).
     let (opened_x, size_x, kind_x) = (x0 + w * 0.52, x0 + w * 0.68, x0 + w * 0.80);
-    for (label, x) in [("NAME", x0 + 76.0), ("OPENED", opened_x), ("SIZE", size_x), ("KIND", kind_x)] {
+    for (label, x) in [("NAME", x0), ("OPENED", opened_x), ("SIZE", size_x), ("KIND", kind_x)] {
         p.text(pos2(x, y), Align2::LEFT_CENTER, tr(label), Tokens::medium(10.5), t.text_faint);
     }
     y += 12.0;

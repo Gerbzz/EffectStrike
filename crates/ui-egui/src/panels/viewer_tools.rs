@@ -915,21 +915,23 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
     let t = app.tokens;
     let p = ui.painter().clone();
     let cy = bar.center().y;
-    let mut x = bar.min.x + 6.0;
+    let compact = bar.width() < 560.0;
+    let mut x = bar.min.x + if compact { 4.0 } else { 6.0 };
     let ppp = ui.ctx().pixels_per_point();
 
-    // Magnification.
-    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(66.0, 20.0));
+    // Magnification (64 pt fits "19.3 %" and "100 %" cleanly without ellipsis).
+    let mag_w = if compact { 64.0 } else { 66.0 };
+    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(mag_w, 20.0));
     let fit_up = app.ui.viewer.fit_up_to_100;
     if let Some((z, up)) = magnification_menu(app, ui, r, "vw-mag", "viewer.magnification", "magnification", zoom, app.ui.viewer.zoom, fit_up) {
         app.ui.viewer.pan = [0.0, 0.0];
         app.ui.viewer.fit_up_to_100 = up;
         app.ui.viewer.zoom = z;
     }
-    x = r.max.x + 3.0;
+    x = r.max.x + if compact { 2.0 } else { 3.0 };
 
-    // Resolution / down-sample factor.
-    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(70.0, 20.0));
+    // Resolution / down-sample factor (78 pt fits "(Quarter)" cleanly without ellipsis).
+    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(78.0, 20.0));
     let scale = app.viewer_scale(zoom, ppp);
     let res = app.viewer_res();
     let response = widgets::dropdown(ui, r, &resolution_label(res, scale), &t, egui::Id::unique("vw-res"))
@@ -956,14 +958,16 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
     }
     x = r.max.x + 4.0;
 
+    let btn_step = if compact { 19.5 } else { 21.5 };
+    let btn_sz = if compact { 19.0 } else { 20.0 };
     let tog = |ui: &mut egui::Ui, auto: &mut crate::automation::Registry, x: &mut f32, icon: Icon, on: bool, id: &str, tip: &str| -> (bool, Rect) {
-        let r = Rect::from_min_size(pos2(*x, cy - 10.0), vec2(20.0, 20.0));
+        let r = Rect::from_min_size(pos2(*x, cy - btn_sz * 0.5), vec2(btn_sz, btn_sz));
         // The tip is the English source: the tooltip is looked up in the catalog, while the
         // automation label stays English for scripts and tests.
         let resp = widgets::icon_button(ui, r, icon, on, &t, egui::Id::unique(("vw-btn", id))).on_hover_text(crate::i18n::tr(tip));
         crate::a11y::toggle_button(&resp, crate::i18n::tr(tip), on);
         auto.add_response(&format!("viewer.{id}"), &resp, tip);
-        *x += 21.5;
+        *x += btn_step;
         (resp.clicked(), r)
     };
     let fp = app.session.state.viewer.fast_previews;
@@ -1035,9 +1039,9 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
     if tog(ui, &mut app.auto, &mut x, Icon::Exposure, exposed, "resetExposure", "Reset Exposure").0 {
         let _ = app.session.execute("view.resetExposure", json!({}));
     }
-    let er = Rect::from_min_size(pos2(x, cy - 10.0), vec2(38.0, 20.0));
+    let er = Rect::from_min_size(pos2(x, cy - 10.0), vec2(if compact { 34.0 } else { 38.0 }, 20.0));
     exposure_field(app, ui, er, vo.exposure as f64);
-    x = er.max.x + 3.0;
+    x = er.max.x + if compact { 2.0 } else { 3.0 };
     if tog(ui, &mut app.auto, &mut x, Icon::Snapshot, false, "snapshot", "Take Snapshot").0 {
         let scale = app.viewer_scale(zoom, ppp);
         match app.session.execute("view.takeSnapshot", json!({"scale": scale.clamp(0.05, 1.0)})) {
@@ -1076,7 +1080,7 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
         x = r.max.x + 4.0;
         let r = view3d_dropdown(app, ui, x, cy, comp);
         x = r.max.x + 4.0;
-        x = layout_switch(app, ui, x, cy, &t);
+        x = layout_switch(app, ui, x, cy, &t, compact);
         // Extended Viewer (Settings ▸ 3D): custom views and Draft 3D show past the comp frame.
         let on = app.session.prefs.three_d.extended_viewer;
         if tog(ui, &mut app.auto, &mut x, Icon::ExtendedViewer, on, "extendedViewer", "Extended Viewer").0 {
@@ -1085,7 +1089,7 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
         x += 2.0;
     } else {
         // A 2D comp has no 3D View menu, but it can still be in a 2/4-view layout: keep the way back.
-        x = layout_switch(app, ui, x, cy, &t);
+        x = layout_switch(app, ui, x, cy, &t, compact);
     }
     // Current time.
     let tc = crate::panels::timecode(&app.session, comp, time);
@@ -1117,16 +1121,19 @@ fn go_to_time_on_click(app: &mut EffectcraftApp, resp: &egui::Response) {
     }
 }
 
-/// The "Views: 1 | 2 | 4" switch (#3391): a label and three text buttons, the current layout
-/// highlighted; a click runs `view.layout`. Returns the x after it.
-fn layout_switch(app: &mut EffectcraftApp, ui: &mut egui::Ui, mut x: f32, cy: f32, t: &Tokens) -> f32 {
+/// The "Views: 1 | 2 | 4" switch (#3391): a label (hidden when compact so it never clips mid-word)
+/// and three text buttons, the current layout highlighted; a click runs `view.layout`. Returns the x after it.
+fn layout_switch(app: &mut EffectcraftApp, ui: &mut egui::Ui, mut x: f32, cy: f32, t: &Tokens, compact: bool) -> f32 {
     let label = crate::i18n::tr("Views:");
-    let g = ui.painter().layout_no_wrap(label.to_string(), Tokens::ui(11.0), t.text_dim);
-    ui.painter().galley(pos2(x, cy - g.size().y / 2.0), g.clone(), t.text_dim);
-    x += g.size().x + 4.0;
+    if !compact {
+        let g = ui.painter().layout_no_wrap(label.to_string(), Tokens::ui(11.0), t.text_dim);
+        ui.painter().galley(pos2(x, cy - g.size().y / 2.0), g.clone(), t.text_dim);
+        x += g.size().x + 4.0;
+    }
     let current = app.session.state.view_layout;
+    let bw = if compact { 19.0 } else { 21.0 };
     for (n, text, tip) in [(1u8, "1", "1 View"), (2, "2", "2 Views"), (4, "4", "4 Views")] {
-        let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(21.0, 20.0));
+        let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(bw, 20.0));
         let resp = widgets::text_button(ui, r, text, current == n, t, egui::Id::unique(("vw-layout", n)));
         // The drawn text is just "1" / "2" / "4": the accessible name is the full "N View(s)", the group
         // label ("Views") is its description, and the current layout is exposed as pressed.
