@@ -220,7 +220,7 @@ pub fn paint(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) -> f32 {
                 t.field_bg
             },
         );
-        p.text(r.center(), Align2::CENTER_CENTER, i.to_string(), Tokens::ui(11.0), if on { Color32::WHITE } else { t.text_dim });
+        p.text(r.center(), Align2::CENTER_CENTER, i.to_string(), Tokens::ui(11.0), if on { t.on_accent } else { t.text_dim });
         app.auto.add(&format!("paint.clonePreset.{i}"), r, &format!("Clone preset {i}"));
         if resp.clicked() {
             set(app, json!({"clonePreset": i}));

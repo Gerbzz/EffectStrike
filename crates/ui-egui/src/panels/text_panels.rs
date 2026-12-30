@@ -112,7 +112,7 @@ fn toggle(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, r: Rec
         },
     );
     let font = if bold { Tokens::semibold(13.0) } else { Tokens::ui(12.0) };
-    p.text(r.center(), Align2::CENTER_CENTER, label, font, if on { egui::Color32::WHITE } else { t.text });
+    p.text(r.center(), Align2::CENTER_CENTER, label, font, if on { t.on_accent } else { t.text });
     app.auto.add(id, r, label);
     resp.clicked()
 }
@@ -672,7 +672,7 @@ pub fn paragraph(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 t.field_bg
             },
         );
-        paint_justify_glyph(&p, r, j, if on { egui::Color32::WHITE } else { t.text });
+        paint_justify_glyph(&p, r, j, if on { t.on_accent } else { t.text });
         app.auto.add(&format!("paragraph.{key}"), r, key);
         if resp.clicked() && enabled {
             actions.push(json!({"justify": key}));

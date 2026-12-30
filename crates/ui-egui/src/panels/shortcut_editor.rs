@@ -1,10 +1,10 @@
 //! Edit ▸ Keyboard Shortcuts: After Effects' visual shortcut editor.
 //!
-//! Top: the preset menu (EffectCraft Default = After Effects' defaults, read-only; custom presets
+//! Top: the preset menu (EffectStrike Default = After Effects' defaults, read-only; custom presets
 //! can be duplicated, renamed, deleted, imported and exported) and the search field. Middle: an
 //! on-screen keyboard for the toggled (or held) modifiers, keys coloured by what they run in
-//! that combination: purple for application-wide commands, green for panel-specific ones, both
-//! when a key has each. Clicking a key lists everything bound to it. Bottom: every bindable
+//! that combination: Strike Orange for application-wide commands, green for panel-specific ones,
+//! both when a key has each. Clicking a key lists everything bound to it. Bottom: every bindable
 //! command with its shortcuts; select one, then record keys (press them in the shortcut field)
 //! or assign the key selected on the keyboard. Conflicts are shown before assigning.
 //!
@@ -44,8 +44,40 @@ pub struct EditorState {
     pub confirm_delete: Option<String>,
 }
 
-const APP_COLOR: Color32 = Color32::from_rgb(0x8e, 0x6c, 0xe8);
-const PANEL_COLOR: Color32 = Color32::from_rgb(0x3f, 0xa8, 0x6c);
+/// Theme-aware WCAG AA/AAA keycap and list colours for the Keyboard Shortcuts dialog.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScopeColors {
+    pub app_fill: Color32,
+    pub app_ink: Color32,
+    pub app_text: Color32,
+    pub panel_fill: Color32,
+    pub panel_ink: Color32,
+    pub panel_text: Color32,
+}
+
+/// Application-wide commands use PWDS Strike Orange (`t.accent` / `t.on_accent`); panel-specific
+/// commands use a WCAG AA-verified emerald green with matching high-contrast ink and row text.
+pub fn scope_colors(t: &Tokens) -> ScopeColors {
+    if t.kind.is_light() {
+        ScopeColors {
+            app_fill: t.accent,
+            app_ink: t.on_accent,
+            app_text: t.accent_hover,
+            panel_fill: Color32::from_rgb(0x15, 0x80, 0x3d),
+            panel_ink: Color32::WHITE,
+            panel_text: Color32::from_rgb(0x16, 0x65, 0x34),
+        }
+    } else {
+        ScopeColors {
+            app_fill: t.accent,
+            app_ink: t.on_accent,
+            app_text: t.hot_text,
+            panel_fill: Color32::from_rgb(0x3f, 0xa8, 0x6c),
+            panel_ink: Color32::BLACK,
+            panel_text: Color32::from_rgb(0x4a, 0xde, 0x80),
+        }
+    }
+}
 
 pub fn open(app: &mut EffectcraftApp) {
     app.dialog_state.shortcuts = EditorState::default();
@@ -177,15 +209,25 @@ fn keyboard_rows() -> Vec<Vec<(&'static str, &'static str, f32)>> {
     }
     r.extend([(",", ",", 1.0), (".", ".", 1.0), ("/", "/", 1.0), ("Shift", "#shift", 2.3)]);
     rows.push(r);
-    let (cmd, alt) = if cfg!(target_os = "macos") { ("⌘ Cmd", "⌥ Opt") } else { ("Ctrl", "Alt") };
-    rows.push(vec![
-        ("Ctrl", if cfg!(target_os = "macos") { "#ctrl" } else { "#cmd" }, 1.4),
-        (alt, "#alt", 1.4),
-        (cmd, "#cmd", 1.6),
-        ("Space", "Space", 6.0),
-        (cmd, "#cmd", 1.6),
-        (alt, "#alt", 1.4),
-    ]);
+    if cfg!(target_os = "macos") {
+        rows.push(vec![
+            ("Ctrl", "#ctrl", 1.5),
+            ("⌥ Opt", "#alt", 1.5),
+            ("⌘ Cmd", "#cmd", 1.7),
+            ("Space", "Space", 6.7),
+            ("⌘ Cmd", "#cmd", 1.7),
+            ("⌥ Opt", "#alt", 1.5),
+        ]);
+    } else {
+        rows.push(vec![
+            ("Ctrl", "#cmd", 1.6),
+            ("Win", "", 1.4),
+            ("Alt", "#alt", 1.6),
+            ("Space", "Space", 6.8),
+            ("Alt", "#alt", 1.6),
+            ("Ctrl", "#cmd", 1.6),
+        ]);
+    }
     rows
 }
 
@@ -322,6 +364,7 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                 run.push(("shortcuts.export".into(), json!({"preset": active, "path": p})));
             }
         });
+        let sc = scope_colors(t);
         ui.add_space(6.0);
         // modifiers + legend
         ui.horizontal(|ui| {
@@ -338,7 +381,7 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                 }
             }
             ui.add_space(20.0);
-            for (c, l) in [(APP_COLOR, "Application-wide"), (PANEL_COLOR, "Panel-specific")] {
+            for (c, l) in [(sc.app_fill, "Application-wide"), (sc.panel_fill, "Panel-specific")] {
                 let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
                 ui.painter().rect_filled(r, 2.0, c);
                 ui.label(RichText::new(l).color(t.text_dim));
@@ -359,29 +402,30 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                 _ => None,
             };
             let (a, pn) = keymap.get(name).copied().unwrap_or((false, false));
-            let fill = match mod_idx {
-                Some(i) if mods[i] => t.accent,
-                _ => t.field_bg,
-            };
+            let mod_active = mod_idx.is_some_and(|i| mods[i]);
+            let fill = if mod_active { t.accent } else { t.field_bg };
             p.rect_filled(r, 4.0, fill);
             if a && pn {
+                let left_cr = egui::CornerRadius { nw: 4, sw: 4, ne: 0, se: 0 };
+                let right_cr = egui::CornerRadius { nw: 0, sw: 0, ne: 4, se: 4 };
                 let half = Rect::from_min_max(r.min, pos2(r.center().x, r.max.y));
-                p.rect_filled(half, 4.0, APP_COLOR);
-                p.rect_filled(Rect::from_min_max(pos2(r.center().x, r.min.y), r.max), 4.0, PANEL_COLOR);
+                p.rect_filled(half, left_cr, sc.app_fill);
+                p.rect_filled(Rect::from_min_max(pos2(r.center().x, r.min.y), r.max), right_cr, sc.panel_fill);
             } else if a {
-                p.rect_filled(r, 4.0, APP_COLOR);
+                p.rect_filled(r, 4.0, sc.app_fill);
             } else if pn {
-                p.rect_filled(r, 4.0, PANEL_COLOR);
+                p.rect_filled(r, 4.0, sc.panel_fill);
             }
             let sel = st.key.as_deref() == Some(name) && !name.is_empty();
-            p.rect_stroke(r, 4.0, Stroke::new(if sel { 2.0 } else { 1.0 }, if sel { Color32::WHITE } else { t.field_border }), StrokeKind::Inside);
-            p.text(
-                r.left_top() + vec2(5.0, 4.0),
-                Align2::LEFT_TOP,
-                label,
-                Tokens::ui(11.0),
-                if a || pn || mod_idx.is_some_and(|i| mods[i]) { Color32::WHITE } else { t.text },
-            );
+            p.rect_stroke(r, 4.0, Stroke::new(if sel { 2.0 } else { 1.0 }, if sel { t.tab_text_active } else { t.field_border }), StrokeKind::Inside);
+            let ink = if mod_active || a {
+                sc.app_ink
+            } else if pn {
+                sc.panel_ink
+            } else {
+                t.text
+            };
+            p.text(r.left_top() + vec2(5.0, 4.0), Align2::LEFT_TOP, label, Tokens::ui(11.0), ink);
             if name.is_empty() {
                 return;
             }
@@ -434,14 +478,15 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
             if list.is_empty() {
                 p.text(pos2(info.min.x + 8.0, yy), Align2::LEFT_TOP, tr("Not assigned"), Tokens::ui(11.5), t.text_dim);
             }
-            for (sc, label, scope) in list.into_iter().take(9) {
-                let col = if scope == APP_SCOPE { APP_COLOR } else { PANEL_COLOR };
-                p.text(pos2(info.min.x + 8.0, yy), Align2::LEFT_TOP, crate::menus::shortcut_text(&sc), Tokens::ui(11.5), col);
+            for (sc_key, label, scope) in list.into_iter().take(9) {
+                let col = if scope == APP_SCOPE { sc.app_text } else { sc.panel_text };
+                p.text(pos2(info.min.x + 8.0, yy), Align2::LEFT_TOP, crate::menus::shortcut_text(&sc_key), Tokens::ui(11.5), col);
                 p.text(pos2(info.min.x + 78.0, yy), Align2::LEFT_TOP, label, Tokens::ui(11.5), t.text);
                 yy += 17.0;
             }
         } else {
-            p.text(info.left_top() + vec2(8.0, 6.0), Align2::LEFT_TOP, tr("Click a key to see its commands."), Tokens::ui(11.5), t.text_dim);
+            let g = p.layout(tr("Click a key to see its commands.").to_string(), Tokens::ui(11.5), t.text_dim, (info.width() - 16.0).max(40.0));
+            p.galley(info.left_top() + vec2(8.0, 6.0), g, t.text_dim);
         }
         ui.add_space(4.0);
         // search + command list + editor
@@ -491,7 +536,7 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                             pp.text(pos2(r.min.x + 6.0, r.center().y), Align2::LEFT_CENTER, &b.label, Tokens::ui(11.5), t.text);
                             pp.text(pos2(r.min.x + 230.0, r.center().y), Align2::LEFT_CENTER, b.path.join(" > "), Tokens::ui(10.5), t.text_faint);
                             let ks: Vec<String> = keys.iter().map(|k| crate::menus::shortcut_text(k)).collect();
-                            let col = if b.scope == APP_SCOPE { APP_COLOR } else { PANEL_COLOR };
+                            let col = if b.scope == APP_SCOPE { sc.app_text } else { sc.panel_text };
                             pp.text(
                                 pos2(r.max.x - 8.0, r.center().y),
                                 Align2::RIGHT_CENTER,
@@ -778,5 +823,23 @@ mod tests {
         frame(&mut app, &ctx, vec![key, egui::Event::Text("r".into())]);
         frame(&mut app, &ctx, vec![]);
         assert_eq!(app.dialog_state.shortcuts.pending, "Alt+R");
+    }
+
+    #[test]
+    fn bottom_keyboard_row_has_no_duplicate_left_ctrl_and_matches_row_width() {
+        let rows = keyboard_rows();
+        let bottom = rows.last().expect("bottom modifier row");
+        let space_pos = bottom.iter().position(|(l, _, _)| *l == "Space").expect("Space key");
+        let left_labels: Vec<&str> = bottom[..space_pos].iter().map(|(l, _, _)| *l).collect();
+        let right_labels: Vec<&str> = bottom[space_pos + 1..].iter().map(|(l, _, _)| *l).collect();
+        let left_ctrls = left_labels.iter().filter(|l| **l == "Ctrl").count();
+        assert_eq!(left_ctrls, 1, "left side of bottom row must have exactly one Ctrl key, got {left_labels:?}");
+        if !cfg!(target_os = "macos") {
+            assert_eq!(left_labels, vec!["Ctrl", "Win", "Alt"]);
+            assert_eq!(right_labels, vec!["Alt", "Ctrl"]);
+        }
+        let main_w: f32 = rows[1].iter().map(|(_, _, w)| *w).sum();
+        let bottom_w: f32 = bottom.iter().map(|(_, _, w)| *w).sum();
+        assert!((bottom_w - main_w).abs() < 0.01, "bottom row width {bottom_w} should align with main rows {main_w}");
     }
 }

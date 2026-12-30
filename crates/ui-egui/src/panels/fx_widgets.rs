@@ -153,7 +153,7 @@ pub fn crosshair_button(ui: &mut egui::Ui, rect: Rect, active: bool, id: egui::I
         p.rect_filled(rect, 3.0, t.hover);
     }
     let col = if active {
-        Color32::WHITE
+        t.on_accent
     } else if resp.hovered() {
         t.text
     } else {
@@ -183,7 +183,7 @@ pub fn eyedropper_button(ui: &mut egui::Ui, rect: Rect, active: bool, id: egui::
         p.rect_filled(rect, 3.0, t.hover);
     }
     let col = if active {
-        Color32::WHITE
+        t.on_accent
     } else if resp.hovered() {
         t.text
     } else {

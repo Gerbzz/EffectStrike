@@ -118,3 +118,44 @@ fn spotify_dark_surfaces_are_pure_neutral_with_strike_orange_accent() {
         }
     }
 }
+
+#[test]
+fn text_cursor_uses_strike_orange_not_default_baby_blue() {
+    let egui_default_blue = Color32::from_rgb(192, 222, 255);
+    for kind in [ThemeKind::Dark, ThemeKind::Darker, ThemeKind::Light] {
+        let ctx = egui::Context::default();
+        let t = Tokens::for_kind(kind);
+        effectcraft_ui_egui::theme::apply_visuals(&ctx, &t);
+        for egui_theme in [egui::Theme::Dark, egui::Theme::Light] {
+            let cursor = ctx.style_of(egui_theme).visuals.text_cursor.stroke.color;
+            assert_eq!(cursor, t.accent, "{kind:?}/{egui_theme:?}: text_cursor must use Strike Orange accent, not egui default");
+            assert_ne!(cursor, egui_default_blue, "{kind:?}/{egui_theme:?}: egui baby-blue #C0DEFF caret must never appear");
+        }
+    }
+}
+
+#[test]
+fn shortcut_editor_scope_colors_clear_wcag_aa_with_strike_orange() {
+    let legacy_purple = Color32::from_rgb(0x8e, 0x6c, 0xe8);
+    for kind in [ThemeKind::Dark, ThemeKind::Darker, ThemeKind::Light] {
+        let t = Tokens::for_kind(kind);
+        let sc = effectcraft_ui_egui::panels::shortcut_editor::scope_colors(&t);
+        assert_eq!(sc.app_fill, t.accent, "{kind:?}: Application-wide shortcut keys must use Strike Orange");
+        assert_eq!(sc.app_ink, t.on_accent, "{kind:?}: Application-wide shortcut keycap ink must use on_accent");
+        assert_ne!(sc.app_fill, legacy_purple, "{kind:?}: legacy purple #8E6CE8 must never appear");
+        assert!(ratio(sc.app_ink, sc.app_fill) >= 4.5, "{kind:?}: app keycap contrast {:.2}:1 < 4.5", ratio(sc.app_ink, sc.app_fill));
+        assert!(ratio(sc.panel_ink, sc.panel_fill) >= 4.5, "{kind:?}: panel keycap contrast {:.2}:1 < 4.5", ratio(sc.panel_ink, sc.panel_fill));
+        for (row_name, bg) in [("row", t.row), ("row_alt", t.row_alt), ("row_selected", t.row_selected)] {
+            assert!(
+                ratio(sc.app_text, bg) >= 4.5,
+                "{kind:?}: app shortcut text on {row_name} {:.2}:1 < 4.5",
+                ratio(sc.app_text, bg)
+            );
+            assert!(
+                ratio(sc.panel_text, bg) >= 4.5,
+                "{kind:?}: panel shortcut text on {row_name} {:.2}:1 < 4.5",
+                ratio(sc.panel_text, bg)
+            );
+        }
+    }
+}

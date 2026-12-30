@@ -444,3 +444,37 @@ fn e2e_keyboard_walk_home_editor_and_quick_apply() {
     }
     let _ = Arc::strong_count(&h.state().session.project);
 }
+
+/// Flow 7: Learn tutorial copy matches Strike Orange theme & host platform shortcuts, and
+/// Keyboard Shortcuts dialog opens cleanly across themes without upstream brand leaks.
+#[test]
+fn e2e_learn_copy_and_shortcuts_dialog() {
+    let tutorials = effectcraft_engine::learn::tutorials();
+    let title_tut = tutorials.iter().find(|t| t.id == "animate-title").expect("animate-title tutorial");
+    let step1 = &title_tut.steps[0].text;
+    if cfg!(target_os = "macos") {
+        assert!(step1.contains("(Cmd+N)"), "macOS tutorial should cite Cmd+N: {step1}");
+    } else {
+        assert!(step1.contains("(Ctrl+N)"), "Windows/Linux tutorial should cite Ctrl+N: {step1}");
+        assert!(!step1.contains("Cmd+N"), "Windows/Linux tutorial must not hardcode Cmd+N: {step1}");
+    }
+    for tut in &tutorials {
+        for st in &tut.steps {
+            let lower = st.text.to_ascii_lowercase();
+            assert!(!lower.contains("turns blue"), "stale blue stopwatch copy in {}: {}", tut.id, st.text);
+            assert!(!lower.contains("blue current-time"), "stale blue CTI copy in {}: {}", tut.id, st.text);
+        }
+    }
+
+    let s = effectcraft_host::session();
+    let mut h = build_harness(s, vec2(1280.0, 800.0), |_| {});
+    let ctx = h.ctx.clone();
+    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "app.keyboardShortcuts", json!({})).unwrap();
+    h.run_steps(4);
+    assert_eq!(h.state().dialog, Some(Dialog::Shortcuts));
+    assert!(h.state().auto.find("shortcuts.search").is_some(), "Keyboard Shortcuts search input visible");
+    assert!(h.state().auto.find("shortcuts.close").is_some(), "Keyboard Shortcuts OK button visible");
+    press_key(&mut h, Key::Escape, Modifiers::NONE);
+    h.run_steps(2);
+    assert_eq!(h.state().dialog, None);
+}

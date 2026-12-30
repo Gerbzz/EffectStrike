@@ -81,7 +81,11 @@ pub fn tutorials() -> Vec<Tutorial> {
             steps: vec![
                 step(S {
                     title: "Make a composition",
-                    text: "Everything you animate lives in a composition. Choose Composition ▸ New Composition (Cmd+N) and keep the HD 1920×1080 settings.",
+                    text: if cfg!(target_os = "macos") {
+                        "Everything you animate lives in a composition. Choose Composition ▸ New Composition (Cmd+N) and keep the HD 1920×1080 settings."
+                    } else {
+                        "Everything you animate lives in a composition. Choose Composition ▸ New Composition (Ctrl+N) and keep the HD 1920×1080 settings."
+                    },
                     target: Some("menu.Composition"),
                     accepts: &["comp.new"],
                     when: Value::Null,
@@ -97,7 +101,7 @@ pub fn tutorials() -> Vec<Tutorial> {
                 }),
                 step(S {
                     title: "Start the animation",
-                    text: "Twirl the text layer open, then Transform. Click the stopwatch beside Position: it turns blue and records a keyframe at the current time.",
+                    text: "Twirl the text layer open, then Transform. Click the stopwatch beside Position: it turns orange and records a keyframe at the current time.",
                     target: Some("timeline.layer.{layer}.twirl"),
                     accepts: &["prop.toggleAnimation", "prop.addKey", "prop.toggleKey", "anim.addKeyframe"],
                     when: Value::Null,
@@ -108,7 +112,7 @@ pub fn tutorials() -> Vec<Tutorial> {
                 }),
                 step(S {
                     title: "Move in time",
-                    text: "Drag the blue current-time indicator to about 0:00:01:00, or click in the time ruler above the layer bars.",
+                    text: "Drag the orange current-time indicator to about 0:00:01:00, or click in the time ruler above the layer bars.",
                     target: Some("timeline.ruler"),
                     accepts: &["time.set", "time.step", "time.go"],
                     when: Value::Null,

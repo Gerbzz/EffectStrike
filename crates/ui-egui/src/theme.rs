@@ -660,6 +660,8 @@ pub fn apply_visuals(ctx: &egui::Context, t: &Tokens) {
     v.override_text_color = None;
     v.selection.bg_fill = t.accent;
     v.selection.stroke = Stroke::new(1.0, t.on_accent);
+    // Override egui's default baby-blue (#C0DEFF) text cursor caret with PWDS Strike Orange.
+    v.text_cursor.stroke = Stroke::new(2.0, t.accent);
     v.hyperlink_color = t.accent;
     v.window_stroke = Stroke::new(1.0, t.field_border);
     v.window_corner_radius = egui::CornerRadius::same(8);
