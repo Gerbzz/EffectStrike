@@ -1330,10 +1330,8 @@ Help
   Enable Logging | help.enableLogging
   Reveal Logging File | help.revealLogFile
   ---
-  Original EffectCraft community... | help.discord
   Provide Feedback... | help.reportIssue
   ---
-  Original EffectCraft project | help.website
   EffectStrike Project Page | help.appPage
   EffectStrike on GitHub | help.github
   Open Demo Project | file.openDemoProject

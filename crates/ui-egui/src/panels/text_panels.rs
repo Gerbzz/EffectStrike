@@ -99,6 +99,7 @@ fn toggle(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, r: Rec
     let (label, on, bold) = look;
     let t = app.tokens;
     let resp = ui.interact(r, egui::Id::unique(("text-toggle", id)), Sense::click());
+    crate::a11y::toggle_button(&resp, label, on);
     p.rect_filled(
         r,
         3.0,
@@ -178,11 +179,10 @@ fn stroke_width_presets(app: &mut EffectcraftApp, ui: &mut egui::Ui, r: Rect, en
     let t = app.tokens;
     let br = Rect::from_min_size(pos2(r.max.x + 4.0, r.min.y + 2.0), vec2(16.0, 16.0));
     let pop = egui::Id::unique("char-stroke-width-pop");
-    if widgets::icon_button(ui, br, crate::icons::Icon::ChevronDown, false, &t, egui::Id::unique("char-stroke-width-presets"))
-        .on_hover_text(tr("Stroke width presets"))
-        .clicked()
-        && enabled
-    {
+    let sw_resp = widgets::icon_button(ui, br, crate::icons::Icon::ChevronDown, false, &t, egui::Id::unique("char-stroke-width-presets"))
+        .on_hover_text(tr("Stroke width presets"));
+    crate::a11y::menu_button(&sw_resp, tr("Stroke width presets"), false);
+    if sw_resp.clicked() && enabled {
         widgets::open_popup(ui, pop);
     }
     app.auto.add("character.strokeWidth.presets", br, "Stroke width presets");
@@ -354,7 +354,9 @@ pub fn character(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     for (i, (key, label, on, c)) in [("fill", "Fill", doc.apply_fill, doc.fill), ("stroke", "Stroke", doc.apply_stroke, doc.stroke)].into_iter().enumerate() {
         let fx = x0 + i as f32 * (w / 2.0);
         let cr = Rect::from_min_size(pos2(fx, y + 3.0), vec2(14.0, 14.0));
-        if ui.add_enabled_ui(enabled, |ui| widgets::checkbox(ui, cr, on, &t, egui::Id::unique(("char-apply", key)))).inner.changed() && enabled {
+        let cb = ui.add_enabled_ui(enabled, |ui| widgets::checkbox(ui, cr, on, &t, egui::Id::unique(("char-apply", key)))).inner;
+        crate::a11y::check_box(&cb, tr(label), on, enabled);
+        if cb.changed() && enabled {
             actions.push(json!({if key == "fill" { "applyFill" } else { "applyStroke" }: !on}));
         }
         app.auto.add(&format!("character.{key}.enabled"), cr, label);
@@ -408,9 +410,9 @@ pub fn character(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // Ligatures.
     let lr = Rect::from_min_size(pos2(x0, y), vec2(14.0, 14.0));
     let label = p.text(pos2(x0 + 20.0, y + 7.0), Align2::LEFT_CENTER, tr("Ligatures"), Tokens::ui(11.5), t.text_dim);
-    if ui.add_enabled_ui(enabled, |ui| widgets::checkbox_labelled(ui, lr, label, doc.ligatures, &t, egui::Id::unique("char-ligatures"))).inner.changed()
-        && enabled
-    {
+    let lig = ui.add_enabled_ui(enabled, |ui| widgets::checkbox_labelled(ui, lr, label, doc.ligatures, &t, egui::Id::unique("char-ligatures"))).inner;
+    crate::a11y::check_box(&lig, tr("Ligatures"), doc.ligatures, enabled);
+    if lig.changed() && enabled {
         actions.push(json!({"ligatures": !doc.ligatures}));
     }
     app.auto.add("character.ligatures", lr, "Ligatures");
@@ -435,12 +437,11 @@ pub fn character(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let cr = Rect::from_min_size(pos2(x0 + i as f32 * 120.0, y), vec2(14.0, 14.0));
             let right = widgets::column_right(i, cr.min.x, 116.0);
             let text = widgets::label_painter(&p, right).text(pos2(cr.max.x + 6.0, y + 7.0), Align2::LEFT_CENTER, label, Tokens::ui(11.0), t.text_dim);
-            if ui
+            let vcb = ui
                 .add_enabled_ui(enabled, |ui| widgets::checkbox_labelled_within(ui, cr, text, right, on, &t, egui::Id::unique(("char-vert", key))))
-                .inner
-                .changed()
-                && enabled
-            {
+                .inner;
+            crate::a11y::check_box(&vcb, tr(label), on, enabled);
+            if vcb.changed() && enabled {
                 actions.push(json!({key: !on}));
             }
             app.auto.add(&format!("character.{key}"), cr, label);
@@ -659,6 +660,7 @@ pub fn paragraph(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let r = Rect::from_min_size(pos2(x0 + i as f32 * (bw + 3.0), y), vec2(bw, 24.0));
         let on = doc.justify == j;
         let resp = ui.interact(r, egui::Id::unique(("para", key)), Sense::click());
+        crate::a11y::choice_button(&resp, key, tr("Paragraph alignment"), on);
         p.rect_filled(
             r,
             3.0,
@@ -744,9 +746,9 @@ pub fn paragraph(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     y += 30.0;
     let hr = Rect::from_min_size(pos2(x0, y), vec2(14.0, 14.0));
     let label = p.text(pos2(x0 + 20.0, y + 7.0), Align2::LEFT_CENTER, tr("Roman Hanging Punctuation"), Tokens::ui(11.5), t.text_dim);
-    if ui.add_enabled_ui(enabled, |ui| widgets::checkbox_labelled(ui, hr, label, doc.hanging_punctuation, &t, egui::Id::unique("para-hanging"))).inner.changed()
-        && enabled
-    {
+    let hcb = ui.add_enabled_ui(enabled, |ui| widgets::checkbox_labelled(ui, hr, label, doc.hanging_punctuation, &t, egui::Id::unique("para-hanging"))).inner;
+    crate::a11y::check_box(&hcb, tr("Roman Hanging Punctuation"), doc.hanging_punctuation, enabled);
+    if hcb.changed() && enabled {
         actions.push(json!({"hangingPunctuation": !doc.hanging_punctuation}));
     }
     app.auto.add("paragraph.hangingPunctuation", hr, "Roman Hanging Punctuation");
@@ -1005,6 +1007,7 @@ pub fn align(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) -> f32 {
             p.rect_filled(r, 3.0, if resp.hovered() { t.hover } else { t.field_bg });
             align_glyph(&p, r, op, row == 1, &t);
             let tip = align_tip(kind, op);
+            crate::a11y::button(&resp, &tip, true);
             app.auto.add(&format!("{kind}.{op}"), r, &tip);
             if resp.on_hover_text(tip).clicked() {
                 run = Some((kind, op));

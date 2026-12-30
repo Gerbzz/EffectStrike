@@ -466,24 +466,29 @@ pub fn bar_buttons(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painte
     p.circle_filled(pos2(r.min.x + 9.0, r.center().y), 4.0, object_color(current, app.session.state.roto.boundary_color));
     app.auto.add("layerPanel.roto.object", r, &label);
     x += 108.0;
-    let r = Rect::from_min_size(pos2(x, bar.center().y - 10.0), vec2(26.0, 20.0));
-    if widgets::text_button(ui, r, "+", false, &t, egui::Id::unique(("roto-object-new", uid))).clicked() {
+    let r = Rect::from_min_size(pos2(x, bar.center().y - 10.0), vec2(24.0, 20.0));
+    let new_obj = widgets::icon_button(ui, r, crate::icons::Icon::Plus, false, &t, egui::Id::unique(("roto-object-new", uid)))
+        .on_hover_text(tr("New object"));
+    crate::a11y::button(&new_obj, tr("New object"), true);
+    if new_obj.clicked() {
         let next = objects.iter().copied().chain([current]).max().map_or(0, |m| m + 1);
         let _ = app.session.execute("roto.options", json!({"object": next}));
     }
     app.auto.add("layerPanel.roto.newObject", r, "New object");
-    x += 30.0;
+    x += 28.0;
     // remove the current object's strokes (the object stays selected; with none left it is simply empty)
     if strokes > 0 {
-        let r = Rect::from_min_size(pos2(x, bar.center().y - 10.0), vec2(26.0, 20.0));
-        let c = widgets::text_button(ui, r, "×", false, &t, egui::Id::unique(("roto-object-clear", uid))).on_hover_text(tr("Remove this object's strokes"));
+        let r = Rect::from_min_size(pos2(x, bar.center().y - 10.0), vec2(24.0, 20.0));
+        let c = widgets::icon_button(ui, r, crate::icons::Icon::Close, false, &t, egui::Id::unique(("roto-object-clear", uid)))
+            .on_hover_text(tr("Remove this object's strokes"));
+        crate::a11y::button(&c, tr("Remove this object's strokes"), true);
         if c.clicked()
             && let Err(e) = app.session.execute("roto.clearStrokes", json!({"layer": layer.id.0, "effect": uid, "object": current}))
         {
             app.ui.status = e.to_string();
         }
         app.auto.add("layerPanel.roto.clearObject", r, "Remove object strokes");
-        x += 30.0;
+        x += 28.0;
     }
     if running {
         let r = Rect::from_min_size(pos2(x, bar.center().y - 10.0), vec2(60.0, 20.0));

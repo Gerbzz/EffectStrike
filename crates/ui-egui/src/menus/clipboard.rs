@@ -181,7 +181,7 @@ fn paste_sources(
     match result {
         Ok(result) => {
             if last_error.is_some() {
-                app.ui.status = crate::i18n::tr("SVG paste failed. EffectCraft used its internal clipboard.").into();
+                app.ui.status = crate::i18n::tr("SVG paste failed. EffectStrike used its internal clipboard.").into();
             }
             Ok(result)
         }

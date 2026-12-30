@@ -107,6 +107,27 @@ jobs:
           }
           & (Join-Path $binDir $env:CLI_BINARY_NAME) --version
 
+      - name: Run engine, accessibility, contrast, and E2E UI smoke tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo test --locked -p effectcraft-engine --lib m145
+          cargo test --locked -p effectcraft-ui-egui --test it -- ui_contrast ui_accessibility_audit ui_e2e_smoke
+
+      - name: Run synthetic CLI and authenticated desktop GUI smoke tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $binDir = Join-Path 'target' "$env:RUST_TARGET\release"
+          $smokeDir = Join-Path $env:RUNNER_TEMP 'effectstrike-smoke'
+          $desktopDir = Join-Path $env:RUNNER_TEMP 'effectstrike-desktop-smoke'
+          python scripts/ci_synthetic_render.py (Join-Path $binDir $env:CLI_BINARY_NAME) $smokeDir
+          pwsh -File scripts/ci_windows_desktop.ps1 `
+            -Executable (Join-Path $binDir $env:BINARY_NAME) `
+            -Project (Join-Path $smokeDir 'editor-baseline.ecproj') `
+            -Output $desktopDir `
+            -TimeoutSeconds 90
+
       - name: Stage portable release files
         shell: pwsh
         run: |

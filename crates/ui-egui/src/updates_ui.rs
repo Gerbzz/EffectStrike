@@ -81,14 +81,16 @@ pub(crate) fn restart_to_update(rt: &mut Runtime, ctx: &egui::Context, clean: bo
     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
 }
 
-pub(crate) fn check(app: &mut EffectcraftApp) {
-    if app.updates_rt.disabled {
-        app.ui.status = "Automatic upstream updates are disabled in EffectStrike.".into();
-        return;
-    }
+pub(crate) fn check(app: &mut EffectcraftApp, ctx: &egui::Context) {
     // A Nightly session is replaced by PWDS Strike Launcher, never by the stable release feed.
     if !crate::channel::stable_services_allowed() {
         app.ui.status = "Updates are managed by PWDS Strike Launcher.".into();
+        return;
+    }
+    if app.updates_rt.disabled {
+        let releases_url = format!("{}/releases", effectcraft_engine::links::GITHUB.trim_end_matches('/'));
+        ctx.open_url(egui::OpenUrl::new_tab(releases_url));
+        app.ui.status = "Opened EffectStrike releases page.".into();
         return;
     }
     #[cfg(not(target_arch = "wasm32"))]

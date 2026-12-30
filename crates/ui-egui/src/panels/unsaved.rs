@@ -9,7 +9,7 @@
 //! the Revert prompt, Cmd+R Revert.
 
 use crate::i18n::tr;
-use egui::{Color32, vec2};
+use egui::vec2;
 use serde_json::{Value, json};
 
 use crate::theme::Tokens;
@@ -132,8 +132,11 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
         ui.add_space(18.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let (label, key) = if revert { ("  Revert  ", "dialog.unsaved.revert") } else { ("   Save   ", "dialog.unsaved.save") };
-            // Revert discards work: red, like Delete.
-            let r = ui.add(egui::Button::new(egui::RichText::new(label).color(Color32::WHITE)).fill(if revert { t.danger } else { t.accent }));
+            // Revert discards work: destructive button using theme-verified `t.on_danger` ink.
+            let r = ui.add(
+                egui::Button::new(egui::RichText::new(label).color(if revert { t.on_danger } else { t.on_accent }))
+                    .fill(if revert { t.danger } else { t.accent }),
+            );
             app.auto.add(key, r.rect, label.trim());
             if r.clicked() {
                 answer = Some(if revert { Answer::Discard } else { Answer::Save });

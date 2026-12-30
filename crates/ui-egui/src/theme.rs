@@ -56,6 +56,10 @@ pub struct Tokens {
     pub focus: Color32,
     pub accent: Color32,
     pub accent_hover: Color32,
+    pub accent_pressed: Color32,
+    /// Ink drawn directly on an `accent` fill: black on bright Strike Orange (7.5:1 WCAG AAA)
+    /// in Dark/Darker, and white on high-contrast burnt orange (5.2:1 WCAG AA) in Light.
+    pub on_accent: Color32,
     pub text: Color32,
     pub text_dim: Color32,
     pub text_faint: Color32,
@@ -139,56 +143,61 @@ impl Tokens {
 
 impl Tokens {
     pub fn for_kind(kind: ThemeKind) -> Self {
+        // Spotify Matte Neutral Dark palette (strict R == G == B neutral charcoals, zero blue/navy
+        // cast) paired with PWDS Strike Orange (#F97316) accents; every text/control/border pair
+        // clears WCAG AA (>= 4.5:1 text/buttons, >= 3.0:1 borders/focus/icons).
         let dark = Tokens {
             kind,
-            app_bg: Color32::from_rgb(0x12, 0x12, 0x12),
-            header_bg: Color32::from_rgb(0x1f, 0x1f, 0x1f),
-            panel_bg: Color32::from_rgb(0x23, 0x23, 0x23),
-            tab_text: Color32::from_rgb(0x9a, 0x9a, 0x9a),
-            tab_text_active: Color32::from_rgb(0xe3, 0xe3, 0xe3),
-            focus: Color32::from_rgb(0x2d, 0x8c, 0xeb),
-            accent: Color32::from_rgb(0x2d, 0x8c, 0xeb),
-            accent_hover: Color32::from_rgb(0x4a, 0xa0, 0xf5),
-            text: Color32::from_rgb(0xc8, 0xc8, 0xc8),
-            text_dim: Color32::from_rgb(0x9a, 0x9a, 0x9a),
-            text_faint: Color32::from_rgb(0x8c, 0x8c, 0x8c),
-            icon: Color32::from_rgb(0xb4, 0xb4, 0xb4),
-            icon_active: Color32::from_rgb(0xf0, 0xf0, 0xf0),
-            hover: Color32::from_rgb(0x30, 0x30, 0x30),
-            pressed: Color32::from_rgb(0x45, 0x45, 0x45),
-            field_bg: Color32::from_rgb(0x17, 0x17, 0x17),
-            field_border: Color32::from_rgb(0x3a, 0x3a, 0x3a),
-            separator: Color32::from_rgb(0x34, 0x34, 0x34),
-            row: Color32::from_rgb(0x23, 0x23, 0x23),
-            row_alt: Color32::from_rgb(0x27, 0x27, 0x27),
-            row_selected: Color32::from_rgb(0x3a, 0x3a, 0x3a),
-            hot_text: Color32::from_rgb(0x3d, 0x8f, 0xf5),
-            tl_bg: Color32::from_rgb(0x1b, 0x1b, 0x1b),
-            tl_ruler_bg: Color32::from_rgb(0x23, 0x23, 0x23),
-            tl_ruler_tick: Color32::from_rgb(0x70, 0x70, 0x70),
-            tl_ruler_text: Color32::from_rgb(0x9a, 0x9a, 0x9a),
-            cti: Color32::from_rgb(0x2d, 0x8c, 0xeb),
+            app_bg: Color32::from_rgb(0x00, 0x00, 0x00),
+            header_bg: Color32::from_rgb(0x12, 0x12, 0x12),
+            panel_bg: Color32::from_rgb(0x18, 0x18, 0x18),
+            tab_text: Color32::from_rgb(0xb3, 0xb3, 0xb3),
+            tab_text_active: Color32::from_rgb(0xff, 0xff, 0xff),
+            focus: Color32::from_rgb(0xf9, 0x73, 0x16),
+            accent: Color32::from_rgb(0xf9, 0x73, 0x16),
+            accent_hover: Color32::from_rgb(0xfb, 0x92, 0x3c),
+            accent_pressed: Color32::from_rgb(0xea, 0x58, 0x0c),
+            on_accent: Color32::from_rgb(0x00, 0x00, 0x00),
+            text: Color32::from_rgb(0xff, 0xff, 0xff),
+            text_dim: Color32::from_rgb(0xb3, 0xb3, 0xb3),
+            text_faint: Color32::from_rgb(0x85, 0x85, 0x85),
+            icon: Color32::from_rgb(0xb3, 0xb3, 0xb3),
+            icon_active: Color32::from_rgb(0xff, 0xff, 0xff),
+            hover: Color32::from_rgb(0x28, 0x28, 0x28),
+            pressed: Color32::from_rgb(0x33, 0x33, 0x33),
+            field_bg: Color32::from_rgb(0x24, 0x24, 0x24),
+            field_border: Color32::from_rgb(0x68, 0x68, 0x68),
+            separator: Color32::from_rgb(0x2a, 0x2a, 0x2a),
+            row: Color32::from_rgb(0x18, 0x18, 0x18),
+            row_alt: Color32::from_rgb(0x1e, 0x1e, 0x1e),
+            row_selected: Color32::from_rgb(0x3c, 0x27, 0x18),
+            hot_text: Color32::from_rgb(0xfb, 0x92, 0x3c),
+            tl_bg: Color32::from_rgb(0x12, 0x12, 0x12),
+            tl_ruler_bg: Color32::from_rgb(0x18, 0x18, 0x18),
+            tl_ruler_tick: Color32::from_rgb(0x68, 0x68, 0x68),
+            tl_ruler_text: Color32::from_rgb(0xb3, 0xb3, 0xb3),
+            cti: Color32::from_rgb(0xf9, 0x73, 0x16),
             work_area: Color32::from_rgb(0x4a, 0x4a, 0x4a),
-            cache_green: Color32::from_rgb(0x3c, 0xa6, 0x4c),
-            cache_blue: Color32::from_rgb(0x3a, 0x6f, 0xd8),
-            keyframe: Color32::from_rgb(0xa8, 0xa8, 0xa8),
-            keyframe_selected: Color32::from_rgb(0x3d, 0x8f, 0xf5),
-            pasteboard: Color32::from_rgb(0x1a, 0x1a, 0x1a),
-            timecode: Color32::from_rgb(0x3d, 0x8f, 0xf5),
-            danger: Color32::from_rgb(0xe0, 0x4a, 0x3c),
+            cache_green: Color32::from_rgb(0x22, 0xc5, 0x5e),
+            cache_blue: Color32::from_rgb(0x38, 0xbd, 0xf8),
+            keyframe: Color32::from_rgb(0xb3, 0xb3, 0xb3),
+            keyframe_selected: Color32::from_rgb(0xf9, 0x73, 0x16),
+            pasteboard: Color32::from_rgb(0x00, 0x00, 0x00),
+            timecode: Color32::from_rgb(0xf9, 0x73, 0x16),
+            danger: Color32::from_rgb(0xf8, 0x71, 0x71),
             on_danger: Color32::from_rgb(0x00, 0x00, 0x00),
-            warning: Color32::from_rgb(0xe8, 0x9a, 0x2c),
-            fx_header: Color32::from_rgb(0x2a, 0x2a, 0x2a),
-            fx_header_active: Color32::from_rgb(0x2f, 0x3a, 0x52),
-            tl_graph_selected: Color32::from_rgb(0x2a, 0x2a, 0x2a),
-            switch_well: Color32::from_rgb(0x19, 0x19, 0x19),
-            tl_nav_bar: Color32::from_rgb(0x55, 0x55, 0x55),
+            warning: Color32::from_rgb(0xfb, 0xbf, 0x24),
+            fx_header: Color32::from_rgb(0x24, 0x24, 0x24),
+            fx_header_active: Color32::from_rgb(0x3c, 0x27, 0x18),
+            tl_graph_selected: Color32::from_rgb(0x2c, 0x21, 0x19),
+            switch_well: Color32::from_rgb(0x12, 0x12, 0x12),
+            tl_nav_bar: Color32::from_rgb(0x52, 0x52, 0x52),
             tl_work_area_bar: Color32::from_rgb(0x5c, 0x5c, 0x5c),
-            expr_bg: Color32::from_rgb(0x1a, 0x1a, 0x1a),
-            expr_text: Color32::from_rgb(0xe8, 0x7c, 0x5c),
+            expr_bg: Color32::from_rgb(0x12, 0x12, 0x12),
+            expr_text: Color32::from_rgb(0xfb, 0x71, 0x85),
             labels: default_labels(),
             radius: 6.0,
-            radius_sm: 3.0,
+            radius_sm: 4.0,
             gap: 4.0,
             tab_h: 30.0,
             row_h: 19.0,
@@ -196,54 +205,75 @@ impl Tokens {
         match kind {
             ThemeKind::Dark => dark,
             ThemeKind::Darker => Tokens {
-                app_bg: Color32::from_rgb(0x08, 0x08, 0x08),
-                header_bg: Color32::from_rgb(0x16, 0x16, 0x16),
-                panel_bg: Color32::from_rgb(0x19, 0x19, 0x19),
-                row: Color32::from_rgb(0x19, 0x19, 0x19),
-                row_alt: Color32::from_rgb(0x1d, 0x1d, 0x1d),
-                tl_bg: Color32::from_rgb(0x12, 0x12, 0x12),
-                tl_ruler_bg: Color32::from_rgb(0x19, 0x19, 0x19),
-                field_bg: Color32::from_rgb(0x0e, 0x0e, 0x0e),
-                pasteboard: Color32::from_rgb(0x11, 0x11, 0x11),
+                app_bg: Color32::from_rgb(0x00, 0x00, 0x00),
+                header_bg: Color32::from_rgb(0x0a, 0x0a, 0x0a),
+                panel_bg: Color32::from_rgb(0x12, 0x12, 0x12),
+                hover: Color32::from_rgb(0x1f, 0x1f, 0x1f),
+                pressed: Color32::from_rgb(0x28, 0x28, 0x28),
+                field_bg: Color32::from_rgb(0x18, 0x18, 0x18),
+                field_border: Color32::from_rgb(0x62, 0x62, 0x62),
+                separator: Color32::from_rgb(0x24, 0x24, 0x24),
+                row: Color32::from_rgb(0x12, 0x12, 0x12),
+                row_alt: Color32::from_rgb(0x17, 0x17, 0x17),
+                row_selected: Color32::from_rgb(0x37, 0x22, 0x13),
+                tl_bg: Color32::from_rgb(0x0a, 0x0a, 0x0a),
+                tl_ruler_bg: Color32::from_rgb(0x12, 0x12, 0x12),
+                pasteboard: Color32::from_rgb(0x00, 0x00, 0x00),
+                fx_header: Color32::from_rgb(0x1c, 0x1c, 0x1c),
+                fx_header_active: Color32::from_rgb(0x37, 0x22, 0x13),
+                tl_graph_selected: Color32::from_rgb(0x24, 0x18, 0x10),
+                switch_well: Color32::from_rgb(0x0a, 0x0a, 0x0a),
+                expr_bg: Color32::from_rgb(0x0a, 0x0a, 0x0a),
                 ..dark
             },
             ThemeKind::Light => Tokens {
-                app_bg: Color32::from_rgb(0xb4, 0xb4, 0xb4),
-                header_bg: Color32::from_rgb(0xd6, 0xd6, 0xd6),
-                panel_bg: Color32::from_rgb(0xe6, 0xe6, 0xe6),
-                tab_text: Color32::from_rgb(0x5a, 0x5a, 0x5a),
-                tab_text_active: Color32::from_rgb(0x14, 0x14, 0x14),
-                text: Color32::from_rgb(0x22, 0x22, 0x22),
-                text_dim: Color32::from_rgb(0x5a, 0x5a, 0x5a),
-                text_faint: Color32::from_rgb(0x68, 0x68, 0x68),
-                hot_text: Color32::from_rgb(0x00, 0x5a, 0x9c),
-                timecode: Color32::from_rgb(0x00, 0x5a, 0x9c),
-                icon: Color32::from_rgb(0x3c, 0x3c, 0x3c),
-                icon_active: Color32::from_rgb(0x10, 0x10, 0x10),
-                hover: Color32::from_rgb(0xd0, 0xd0, 0xd0),
-                pressed: Color32::from_rgb(0xc0, 0xc0, 0xc0),
-                field_bg: Color32::from_rgb(0xfa, 0xfa, 0xfa),
-                field_border: Color32::from_rgb(0xaa, 0xaa, 0xaa),
-                separator: Color32::from_rgb(0xc8, 0xc8, 0xc8),
-                row: Color32::from_rgb(0xe6, 0xe6, 0xe6),
-                row_alt: Color32::from_rgb(0xde, 0xde, 0xde),
-                row_selected: Color32::from_rgb(0xaa, 0xc8, 0xf0),
-                tl_bg: Color32::from_rgb(0xd2, 0xd2, 0xd2),
-                tl_ruler_bg: Color32::from_rgb(0xe2, 0xe2, 0xe2),
-                tl_ruler_text: Color32::from_rgb(0x50, 0x50, 0x50),
-                pasteboard: Color32::from_rgb(0xa8, 0xa8, 0xa8),
+                app_bg: Color32::from_rgb(0xd4, 0xd4, 0xd4),
+                header_bg: Color32::from_rgb(0xeb, 0xeb, 0xeb),
+                panel_bg: Color32::from_rgb(0xf5, 0xf5, 0xf5),
+                tab_text: Color32::from_rgb(0x52, 0x52, 0x52),
+                tab_text_active: Color32::from_rgb(0x12, 0x12, 0x12),
+                focus: Color32::from_rgb(0xc2, 0x41, 0x0c),
+                accent: Color32::from_rgb(0xc2, 0x41, 0x0c),
+                accent_hover: Color32::from_rgb(0x9a, 0x34, 0x12),
+                accent_pressed: Color32::from_rgb(0x7c, 0x2d, 0x12),
+                on_accent: Color32::WHITE,
+                text: Color32::from_rgb(0x12, 0x12, 0x12),
+                text_dim: Color32::from_rgb(0x4a, 0x4a, 0x4a),
+                text_faint: Color32::from_rgb(0x5c, 0x5c, 0x5c),
+                hot_text: Color32::from_rgb(0xc2, 0x41, 0x0c),
+                timecode: Color32::from_rgb(0xc2, 0x41, 0x0c),
+                cti: Color32::from_rgb(0xea, 0x58, 0x0c),
+                danger: Color32::from_rgb(0xb9, 0x1c, 0x1c),
+                on_danger: Color32::WHITE,
+                warning: Color32::from_rgb(0x92, 0x40, 0x0e),
+                icon: Color32::from_rgb(0x3f, 0x3f, 0x3f),
+                icon_active: Color32::from_rgb(0x12, 0x12, 0x12),
+                hover: Color32::from_rgb(0xe5, 0xe5, 0xe5),
+                pressed: Color32::from_rgb(0xd6, 0xd6, 0xd6),
+                field_bg: Color32::from_rgb(0xff, 0xff, 0xff),
+                field_border: Color32::from_rgb(0x73, 0x73, 0x73),
+                separator: Color32::from_rgb(0xd4, 0xd4, 0xd4),
+                row: Color32::from_rgb(0xf5, 0xf5, 0xf5),
+                row_alt: Color32::from_rgb(0xec, 0xec, 0xec),
+                row_selected: Color32::from_rgb(0xfb, 0xe5, 0xd6),
+                tl_bg: Color32::from_rgb(0xe5, 0xe5, 0xe5),
+                tl_ruler_bg: Color32::from_rgb(0xef, 0xef, 0xef),
+                tl_ruler_tick: Color32::from_rgb(0x73, 0x73, 0x73),
+                tl_ruler_text: Color32::from_rgb(0x4a, 0x4a, 0x4a),
+                pasteboard: Color32::from_rgb(0xcf, 0xcf, 0xcf),
                 // Keyframes have no outline: dark enough to stand out on the light time graph.
-                keyframe: Color32::from_rgb(0x6c, 0x6c, 0x6c),
+                keyframe: Color32::from_rgb(0x52, 0x52, 0x52),
+                keyframe_selected: Color32::from_rgb(0xc2, 0x41, 0x0c),
                 // Custom-painted surfaces in the Light palette, so dark text stays readable on
                 // them (#644).
-                fx_header: Color32::from_rgb(0xd8, 0xd8, 0xd8),
-                fx_header_active: Color32::from_rgb(0xb0, 0xcf, 0xec),
-                tl_graph_selected: Color32::from_rgb(0xc2, 0xc2, 0xc2),
-                switch_well: Color32::from_rgb(0xf2, 0xf2, 0xf2),
-                tl_nav_bar: Color32::from_rgb(0x9a, 0x9a, 0x9a),
-                tl_work_area_bar: Color32::from_rgb(0x94, 0x94, 0x94),
-                expr_bg: Color32::from_rgb(0xf2, 0xf2, 0xf2),
-                expr_text: Color32::from_rgb(0xa3, 0x34, 0x17),
+                fx_header: Color32::from_rgb(0xea, 0xea, 0xea),
+                fx_header_active: Color32::from_rgb(0xfb, 0xe5, 0xd6),
+                tl_graph_selected: Color32::from_rgb(0xef, 0xe0, 0xd5),
+                switch_well: Color32::from_rgb(0xff, 0xff, 0xff),
+                tl_nav_bar: Color32::from_rgb(0xa3, 0xa3, 0xa3),
+                tl_work_area_bar: Color32::from_rgb(0x96, 0x96, 0x96),
+                expr_bg: Color32::from_rgb(0xff, 0xff, 0xff),
+                expr_text: Color32::from_rgb(0xb9, 0x1c, 0x1c),
                 ..dark
             },
         }
@@ -279,8 +309,9 @@ impl Tokens {
         t
     }
 
-    /// Lighten (b > 0) or darken (b < 0) the interface greys, like After Effects' brightness
-    /// slider. Accent colours, labels and keyframe colours are kept.
+    /// Lighten (b > 0) or darken (b < 0) the interface surfaces, like After Effects' brightness
+    /// slider, while adapting text and border tokens so WCAG AA contrast stays intact across
+    /// the entire slider range.
     pub fn with_brightness(mut self, b: f32) -> Tokens {
         let b = b.clamp(-1.0, 1.0);
         if b.abs() < 1e-3 {
@@ -316,6 +347,34 @@ impl Tokens {
         ] {
             adj(c);
         }
+        // Keep foreground and border tokens at or above WCAG AA contrast on the shifted surfaces.
+        let panel_bg = self.panel_bg;
+        let header_bg = self.header_bg;
+        let bg_light = relative_luminance(panel_bg) > 0.25;
+        let target_ink = if bg_light { Color32::from_rgb(0x12, 0x12, 0x12) } else { Color32::from_rgb(0xff, 0xff, 0xff) };
+        let ensure = |fg: &mut Color32, bg: Color32, min_ratio: f32| {
+            if contrast_ratio(*fg, bg) >= min_ratio {
+                return;
+            }
+            for step in 1..=20 {
+                let t = step as f32 / 20.0;
+                let mix = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round().clamp(0.0, 255.0) as u8;
+                let cand = Color32::from_rgb(mix(fg.r(), target_ink.r()), mix(fg.g(), target_ink.g()), mix(fg.b(), target_ink.b()));
+                if contrast_ratio(cand, bg) >= min_ratio {
+                    *fg = cand;
+                    return;
+                }
+            }
+            *fg = target_ink;
+        };
+        ensure(&mut self.text, panel_bg, 4.5);
+        ensure(&mut self.text_dim, panel_bg, 4.5);
+        ensure(&mut self.text_faint, panel_bg, 4.5);
+        ensure(&mut self.tab_text_active, panel_bg, 4.5);
+        ensure(&mut self.tab_text, header_bg, 4.5);
+        ensure(&mut self.tl_ruler_text, self.tl_ruler_bg, 4.5);
+        ensure(&mut self.icon, panel_bg, 3.0);
+        ensure(&mut self.field_border, panel_bg, 3.0);
         self
     }
 }
@@ -595,9 +654,12 @@ pub fn apply_visuals(ctx: &egui::Context, t: &Tokens) {
     v.window_fill = t.panel_bg;
     v.extreme_bg_color = t.field_bg;
     v.faint_bg_color = t.row_alt;
-    v.override_text_color = Some(t.text);
+    // Leave `override_text_color` unset so `selection.stroke` (`t.on_accent`, black on Strike
+    // Orange in Dark and white on burnt orange in Light) governs selected labels/tabs while
+    // `widgets.*.fg_stroke` governs normal labels and buttons.
+    v.override_text_color = None;
     v.selection.bg_fill = t.accent;
-    v.selection.stroke = Stroke::new(1.0, Color32::WHITE);
+    v.selection.stroke = Stroke::new(1.0, t.on_accent);
     v.hyperlink_color = t.accent;
     v.window_stroke = Stroke::new(1.0, t.field_border);
     v.window_corner_radius = egui::CornerRadius::same(8);
@@ -624,6 +686,8 @@ pub fn apply_visuals(ctx: &egui::Context, t: &Tokens) {
     v.widgets.active.fg_stroke = Stroke::new(1.0, t.tab_text_active);
     v.widgets.open.bg_fill = t.hover;
     v.widgets.open.weak_bg_fill = t.hover;
+    v.widgets.open.bg_stroke = Stroke::new(1.0, t.field_border);
+    v.widgets.open.fg_stroke = Stroke::new(1.0, t.tab_text_active);
     // egui keeps one style per light/dark theme and picks it by its theme preference (see
     // [`theme_preference`]); both get ours, so whichever it picks, egui's defaults never show.
     ctx.all_styles_mut(|s| {

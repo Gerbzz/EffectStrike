@@ -36,6 +36,7 @@ mod ui_dialog_preview;
 mod ui_display_webgl;
 mod ui_dolby_vision;
 mod ui_drag_drop;
+mod ui_e2e_smoke;
 mod ui_effect_controls;
 mod ui_effect_drop_highlight;
 mod ui_effect_names;

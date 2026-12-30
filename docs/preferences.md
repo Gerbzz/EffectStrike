@@ -294,16 +294,10 @@ Commands (CLI, MCP, control channel):
 
 ### Display-only settings
 
-These rows are in the dialog for After Effects parity and are stored, but have no EffectCraft
-behaviour to change. `prefs.pages` reports them with `"live": false`; a test keeps this list in
-step with the schema.
-
-- `general.useSystemColorPicker`: EffectCraft has one colour picker on every platform and the
-  web; there is no pure-Rust way to open the system colour panels.
-- `composition.hardwareAcceleratePanels`: the Composition, Layer and Footage panels are always
-  drawn by the GPU (egui on wgpu).
-- `scripting.enableJsDebugger` (off): the JavaScript engine has no step debugger; script errors report
-  their file and line in the Script Console.
+Every interactive row rendered in the Settings dialog is live (`"live": true`). Legacy After Effects
+parity keys (`general.useSystemColorPicker`, `composition.hardwareAcceleratePanels`, and
+`scripting.enableJsDebugger`) remain accepted in saved `prefs.json` files for backwards
+compatibility, but are omitted from the UI rather than rendered as non-functional checkboxes.
 
 Effect Controls uses compact, fixed 20 pt parameter rows, as After Effects does: each group level is indented beneath its effect, sibling names and values align, and a gap separates effects. The timeline keeps its fixed 19 pt rows. Both follow the whole-interface UI Scale.
 

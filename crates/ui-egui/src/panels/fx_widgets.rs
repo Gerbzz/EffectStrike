@@ -102,6 +102,8 @@ pub fn wrap_delta(a: f64, b: f64) -> f64 {
 /// Shift snaps to 45°. Returns the new angle while dragging.
 pub fn angle_dial(ui: &mut egui::Ui, rect: Rect, value: f64, id: egui::Id, t: &Tokens) -> (egui::Response, Option<f64>) {
     let resp = ui.interact(rect, id, Sense::click_and_drag());
+    crate::a11y::slider(&resp, crate::i18n::tr("Angle"), value as f32, crate::i18n::tr("Drag to rotate"));
+    widgets::focus_outline(ui, &resp, t);
     let p = ui.painter();
     let c = rect.center();
     let r = rect.width().min(rect.height()) / 2.0 - 1.0;
@@ -142,6 +144,8 @@ pub fn angle_dial(ui: &mut egui::Ui, rect: Rect, value: f64, id: egui::Id, t: &T
 /// The point-parameter crosshair button (click, then click in the Composition viewer).
 pub fn crosshair_button(ui: &mut egui::Ui, rect: Rect, active: bool, id: egui::Id, t: &Tokens) -> egui::Response {
     let resp = ui.interact(rect, id, Sense::click());
+    crate::a11y::toggle_button(&resp, crate::i18n::tr("Pick point"), active);
+    widgets::focus_outline(ui, &resp, t);
     let p = ui.painter();
     if active {
         p.rect_filled(rect, 3.0, t.accent);
@@ -170,6 +174,8 @@ pub fn draw_crosshair(p: &egui::Painter, c: Pos2, r: f32, col: Color32) {
 /// The colour-parameter eyedropper button (click, then click in the Composition viewer).
 pub fn eyedropper_button(ui: &mut egui::Ui, rect: Rect, active: bool, id: egui::Id, t: &Tokens) -> egui::Response {
     let resp = ui.interact(rect, id, Sense::click());
+    crate::a11y::toggle_button(&resp, crate::i18n::tr("Eyedropper"), active);
+    widgets::focus_outline(ui, &resp, t);
     let p = ui.painter();
     if active {
         p.rect_filled(rect, 3.0, t.accent);
@@ -596,6 +602,8 @@ pub fn level_handle(ui: &mut egui::Ui, track: Rect, value: f64, fill: Color32, i
     let x = track.min.x + track.width() * value.clamp(0.0, 1.0) as f32;
     let hr = Rect::from_center_size(pos2(x, track.min.y + 4.0), vec2(12.0, 12.0));
     let resp = ui.interact(hr, id, Sense::drag());
+    crate::a11y::slider(&resp, crate::i18n::tr("Level handle"), (value * 100.0) as f32, crate::i18n::tr("Drag to adjust level"));
+    widgets::focus_outline(ui, &resp, t);
     triangle_marker(ui.painter(), x, track.min.y, if resp.hovered() || resp.dragged() { t.accent } else { fill }, t);
     let mut out = None;
     if resp.dragged()

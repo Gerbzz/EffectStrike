@@ -23,9 +23,10 @@ impl EffectcraftApp {
             self.ui.start_screen = true;
             self.ui.home_learn = true;
             self.ui.home_templates = false;
-        } else if self.ui.workspace == "Learn" {
+        } else if self.ui.start_screen || self.ui.workspace == "Learn" {
             self.ui.start_screen = false;
             self.ui.home_learn = false;
+            self.ui.home_templates = false;
         }
         self.ui.workspace = name.to_string();
         self.ui.dock = self.ui.saved_workspaces.get(name).cloned().unwrap_or_else(|| dock::Workspace::new(dock::workspace(name)));

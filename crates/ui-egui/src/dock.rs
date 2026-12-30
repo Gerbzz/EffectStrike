@@ -3,7 +3,7 @@
 //! windows. craft-ui owns the layout model, its validation and every transaction; EffectCraft
 //! owns the panel ids, the built-in workspaces and the viewer locks in its group headers.
 
-use egui::{Align2, Rect, Sense, pos2, vec2};
+use egui::{Rect, Sense, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
 pub use craft_behavior::dock::SplitSize;
@@ -239,9 +239,10 @@ fn workspace_floating(name: &str) -> Vec<Floating<PanelKind>> {
 
 /// The height of a frame's tab strip ([`Tokens::tab_h`]).
 pub const TAB_STRIP: f32 = 28.0;
-/// The height of Default's Preview frame: its tab strip over a 46-point body that fits the
-/// playback controls.
-pub const PREVIEW_FRAME: f32 = TAB_STRIP + 46.0;
+/// The height of Default's Preview frame: its tab strip over a 166-point body so transport,
+/// shortcut selector, and playback options (including Cache Before Playback) are cleanly visible
+/// without clipping the next row below.
+pub const PREVIEW_FRAME: f32 = TAB_STRIP + 166.0;
 
 /// The built-in layout of a named workspace (an unknown name gets Default's).
 pub fn workspace(name: &str) -> Layout {
@@ -498,11 +499,6 @@ pub fn lock_button(ui: &mut egui::Ui, rect: Rect, panel: PanelKind, locked: bool
     reg.add_response(&format!("panel.tab.{}.lock", panel.id()), &resp, if locked { "Unlock" } else { "Lock" });
     crate::widgets::focus_outline(ui, &resp, t);
     resp.clicked()
-}
-
-/// Placeholder body for panels that are not implemented yet.
-pub fn placeholder(ui: &mut egui::Ui, rect: Rect, t: &Tokens, text: &str) {
-    ui.painter().text(rect.center(), Align2::CENTER_CENTER, text, Tokens::ui(12.0), t.text_faint);
 }
 
 #[cfg(test)]

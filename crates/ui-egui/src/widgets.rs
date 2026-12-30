@@ -92,7 +92,35 @@ pub(crate) fn hot_number_width(ui: &Ui, id: egui::Id, value: f64, decimals: usiz
 }
 
 fn hot_number_text(ui: &Ui, value: f64, decimals: usize, suffix: &str, color: Color32) -> std::sync::Arc<egui::Galley> {
-    ui.painter().layout_no_wrap(format!("{value:.decimals$}{suffix}"), Tokens::ui(12.0), color)
+    // Tabular monospace numerals prevent horizontal jitter while scrubbing numeric parameters.
+    ui.painter().layout_no_wrap(format!("{value:.decimals$}{suffix}"), Tokens::mono(11.5), color)
+}
+
+/// [`hot_number_at`] with an explicit accessible name for assistive technology.
+pub fn hot_number_named(ui: &mut Ui, rect_min: egui::Pos2, id: egui::Id, name: &str, value: f64, spec: &HotSpec, t: &Tokens) -> (Rect, Option<f64>, bool) {
+    let (rect, out, done, _) = hot_number_step_named(ui, rect_min, id, name, value, spec, t);
+    (rect, out, done)
+}
+
+/// [`hot_number_step_at`] with an explicit accessible name for assistive technology.
+pub fn hot_number_step_named(
+    ui: &mut Ui,
+    rect_min: egui::Pos2,
+    id: egui::Id,
+    name: &str,
+    value: f64,
+    spec: &HotSpec,
+    t: &Tokens,
+) -> (Rect, Option<f64>, bool, Option<crate::num_math::Step>) {
+    let out = hot_number_step_at(ui, rect_min, id, value, spec, t);
+    if !name.is_empty() {
+        let editing = ui.data(|d| d.get_temp::<String>(id.with("editing")).is_some());
+        let node_id = if editing { id.with("text") } else { id };
+        ui.ctx().accesskit_node_builder(node_id, |n| {
+            n.set_label(name);
+        });
+    }
+    out
 }
 
 /// "Hot text": a blue number you drag horizontally to scrub, click to type. Tab / Shift+Tab
@@ -147,10 +175,11 @@ pub fn hot_number_step_at(
             egui::TextEdit::singleline(&mut buf)
                 .id(id.with("text"))
                 .desired_width(er.width())
-                .font(Tokens::ui(12.0))
+                .font(Tokens::mono(11.5))
                 .margin(egui::Margin::symmetric(2, 1))
                 .lock_focus(true),
         );
+        crate::a11y::text_input(&r, &format!("{value:.decimals$}{suffix}"), &buf);
         // The field that holds the keyboard while typed: a hidden one ends its typed value (#4894).
         crate::pointer_wrap::track_typing(&r);
         let tab = r.has_focus().then(|| ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Tab).then_some(i.modifiers.shift))).flatten();
@@ -184,6 +213,20 @@ pub fn hot_number_step_at(
         return (er, out, out.is_some(), step);
     }
     let resp = ui.interact(rect, id, Sense::click_and_drag());
+    let formatted = format!("{value:.decimals$}{suffix}");
+    ui.ctx().accesskit_node_builder(resp.id, |n| {
+        n.set_role(egui::accesskit::Role::SpinButton);
+        n.set_label(formatted.clone());
+        n.set_value(formatted.clone());
+        n.set_numeric_value(value);
+        if range.0.is_finite() {
+            n.set_min_numeric_value(range.0);
+        }
+        if range.1.is_finite() {
+            n.set_max_numeric_value(range.1);
+        }
+    });
+    focus_outline(ui, &resp, t);
     crate::pointer_wrap::track(&resp);
     let col = if resp.hovered() || resp.dragged() { t.accent_hover } else { t.hot_text };
     ui.painter().galley_with_override_text_color(rect.min + vec2(2.0, 2.0), galley, col);
@@ -342,9 +385,14 @@ pub fn select_all(ctx: &egui::Context, id: egui::Id, text: &str) {
 /// A colour swatch; returns the response (click opens the picker in the caller).
 pub fn swatch(ui: &mut Ui, rect: Rect, c: [f32; 4], id: egui::Id, t: &Tokens) -> Response {
     let resp = ui.interact(rect, id, Sense::click());
-    let col = Color32::from_rgb((c[0].clamp(0.0, 1.0) * 255.0) as u8, (c[1].clamp(0.0, 1.0) * 255.0) as u8, (c[2].clamp(0.0, 1.0) * 255.0) as u8);
-    ui.painter().rect_filled(rect, 2.0, col);
-    ui.painter().rect_stroke(rect, 2.0, Stroke::new(1.0, if resp.hovered() { t.text } else { t.field_border }), StrokeKind::Inside);
+    let (r, g, b) = ((c[0].clamp(0.0, 1.0) * 255.0) as u8, (c[1].clamp(0.0, 1.0) * 255.0) as u8, (c[2].clamp(0.0, 1.0) * 255.0) as u8);
+    let col = Color32::from_rgb(r, g, b);
+    let hex = format!("#{r:02x}{g:02x}{b:02x}");
+    ui.painter().rect_filled(rect, 3.0, col);
+    ui.painter().rect_stroke(rect, 3.0, Stroke::new(1.0, if resp.hovered() { t.text } else { t.field_border }), StrokeKind::Inside);
+    crate::a11y::role_name(&resp, egui::accesskit::Role::ColorWell, &format!("Color {hex}"));
+    crate::a11y::value(&resp, &hex);
+    focus_outline(ui, &resp, t);
     resp
 }
 
@@ -364,6 +412,7 @@ pub fn twirl(ui: &mut Ui, rect: Rect, open: bool, id: egui::Id, t: &Tokens) -> R
         vec![c + vec2(-0.8 * k, -1.6 * k), c + vec2(0.8 * k, 0.0), c + vec2(-0.8 * k, 1.6 * k)]
     };
     ui.painter().add(egui::Shape::line(pts, Stroke::new(1.4, col)));
+    crate::a11y::disclosure(&resp, crate::i18n::tr(if open { "Collapse section" } else { "Expand section" }), open);
     focus_outline(ui, &resp, t);
     resp
 }
@@ -373,11 +422,15 @@ pub fn twirl(ui: &mut Ui, rect: Rect, open: bool, id: egui::Id, t: &Tokens) -> R
 pub fn icon_toggle(ui: &mut Ui, rect: Rect, icon: Icon, on: bool, t: &Tokens, id: egui::Id, sense: Sense) -> Response {
     let resp = ui.interact(rect, id, sense);
     if resp.hovered() {
-        ui.painter().rect_filled(rect, 2.0, t.hover);
+        ui.painter().rect_filled(rect, 3.0, t.hover);
     }
     if on || resp.hovered() {
         icons::paint(ui.painter(), rect.shrink(rect.width() * 0.18), icon, if on { t.icon } else { t.text_faint });
     }
+    crate::a11y::role(&resp, egui::accesskit::Role::Button);
+    ui.ctx().accesskit_node_builder(resp.id, |n| {
+        n.set_toggled(if on { egui::accesskit::Toggled::True } else { egui::accesskit::Toggled::False });
+    });
     focus_outline(ui, &resp, t);
     resp
 }
@@ -396,7 +449,7 @@ pub fn icon_button(ui: &mut Ui, rect: Rect, icon: Icon, active: bool, t: &Tokens
         ui.painter().rect_filled(rect, 4.0, t.hover);
     }
     let col = if active {
-        Color32::WHITE
+        t.on_accent
     } else if resp.hovered() {
         t.icon_active
     } else {
@@ -441,9 +494,9 @@ pub fn text_field(ui: &mut Ui, rect: Rect, text: &mut String, hint: &str, t: &To
 /// `search`, a magnifier), places a single-line `TextEdit` on `text` filling the inner rect,
 /// and returns its response.
 fn field(ui: &mut Ui, rect: Rect, text: &mut String, hint: &str, t: &Tokens, search: bool) -> Response {
-    let h = rect.height();
-    ui.painter().rect_filled(rect, h / 2.0, t.field_bg);
-    ui.painter().rect_stroke(rect, h / 2.0, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
+    let radius = t.radius.min(rect.height() / 2.0);
+    ui.painter().rect_filled(rect, radius, t.field_bg);
+    ui.painter().rect_stroke(rect, radius, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
     if search {
         icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.min.x + 12.0, rect.center().y), vec2(12.0, 12.0)), Icon::Search, t.text_dim);
     }
@@ -481,8 +534,8 @@ pub fn dropdown_tip(ui: &mut Ui, rect: Rect, text: &str, tip: Option<&str>, t: &
         _ => crate::i18n::tr("Options").to_string(),
     };
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, ui.is_enabled(), &name));
-    ui.painter().rect_filled(rect, 3.0, if resp.hovered() { t.hover } else { t.field_bg });
-    ui.painter().rect_stroke(rect, 3.0, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
+    ui.painter().rect_filled(rect, t.radius_sm, if resp.hovered() { t.hover } else { t.field_bg });
+    ui.painter().rect_stroke(rect, t.radius_sm, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
     // Text that doesn't fit before the arrow is elided (narrow panels).
     let room = rect.width() - 7.0 - 18.0;
     let fits = |s: &str| ui.painter().layout_no_wrap(s.to_string(), Tokens::ui(11.5), t.text).size().x <= room;
@@ -503,7 +556,7 @@ pub fn dropdown_tip(ui: &mut Ui, rect: Rect, text: &str, tip: Option<&str>, t: &
     icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.max.x - 9.0, rect.center().y), vec2(8.0, 8.0)), Icon::ChevronDown, t.text_dim);
     // A drop-down showing `text`; the caller names what it sets.
     crate::a11y::role(&resp, egui::accesskit::Role::ComboBox);
-    crate::a11y::value(&resp, text);
+    crate::a11y::value(&resp, if text.is_empty() { crate::i18n::tr("None") } else { text });
     focus_outline(ui, &resp, t);
     if let Some(tip) = tip {
         return resp.on_hover_text(tip.to_string());
@@ -519,15 +572,21 @@ pub fn text_button(ui: &mut Ui, rect: Rect, text: &str, primary: bool, t: &Token
     let resp = ui.interact(rect, id, Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), text));
     let bg = if primary {
-        if resp.hovered() { t.accent_hover } else { t.accent }
+        if resp.is_pointer_button_down_on() {
+            t.accent_pressed
+        } else if resp.hovered() {
+            t.accent_hover
+        } else {
+            t.accent
+        }
     } else if resp.hovered() {
         t.pressed
     } else {
         t.hover
     };
-    ui.painter().rect_filled(rect, rect.height() / 2.0, bg);
+    ui.painter().rect_filled(rect, t.radius.min(rect.height() / 2.0), bg);
     // Cut short with "…" only when the caption is wider than the button; the accessible name stays whole.
-    text_fit(ui.painter(), rect.center(), Align2::CENTER_CENTER, text, Tokens::medium(12.0), rect.width(), if primary { Color32::WHITE } else { t.text });
+    text_fit(ui.painter(), rect.center(), Align2::CENTER_CENTER, text, Tokens::medium(12.0), rect.width(), if primary { t.on_accent } else { t.text });
     crate::a11y::role_name(&resp, egui::accesskit::Role::Button, text);
     focus_outline(ui, &resp, t);
     resp
@@ -754,8 +813,15 @@ fn checkbox_hit(ui: &mut Ui, rect: Rect, hit: Rect, on: bool, t: &Tokens, id: eg
     ui.painter().rect_stroke(b, 2.0, Stroke::new(1.0, if on { t.accent } else { t.field_border }), StrokeKind::Inside);
     if on {
         let p = |x: f32, y: f32| pos2(b.min.x + x * b.width(), b.min.y + y * b.height());
-        ui.painter().line(vec![p(0.2, 0.52), p(0.42, 0.74), p(0.8, 0.28)], Stroke::new(1.6, Color32::WHITE));
+        ui.painter().line(vec![p(0.2, 0.52), p(0.42, 0.74), p(0.8, 0.28)], Stroke::new(1.6, t.on_accent));
     }
+    ui.ctx().accesskit_node_builder(resp.id, |n| {
+        n.set_role(egui::accesskit::Role::CheckBox);
+        n.set_toggled(if on { egui::accesskit::Toggled::True } else { egui::accesskit::Toggled::False });
+        if !resp.enabled() {
+            n.set_disabled();
+        }
+    });
     focus_outline(ui, &resp, t);
     resp
 }

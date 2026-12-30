@@ -37,7 +37,10 @@ fn pairs(t: &Tokens) -> Vec<(&'static str, Color32, Color32, f64)> {
         ("active tab text on panel", t.tab_text_active, t.panel_bg, 4.5),
         ("tab text on header", t.tab_text, t.header_bg, 4.5),
         ("hot text on panel", t.hot_text, t.panel_bg, 4.5),
-        ("white on accent (primary button)", Color32::WHITE, t.accent, 4.5),
+        ("on_accent on accent (primary button)", t.on_accent, t.accent, 4.5),
+        ("on_accent on accent_hover", t.on_accent, t.accent_hover, 4.5),
+        ("on_accent on accent_pressed", t.on_accent, t.accent_pressed, 4.5),
+        ("on_danger on danger (destructive)", t.on_danger, t.danger, 4.5),
         ("danger text on panel", t.danger, t.panel_bg, 4.5),
         ("warning text on panel", t.warning, t.panel_bg, 4.5),
         ("accent (focus ring) on panel", t.accent, t.panel_bg, 3.0),
@@ -48,22 +51,8 @@ fn pairs(t: &Tokens) -> Vec<(&'static str, Color32, Color32, f64)> {
 }
 
 /// (theme, pair, ratio measured when written). Ratchet: never below the number; remove the entry
-/// when the pair reaches its target.
-const KNOWN_BELOW: &[(&str, &str, f64)] = &[
-    ("dark", "white on accent (primary button)", 3.46),
-    ("dark", "danger text on panel", 3.90),
-    ("dark", "field border on panel", 1.38),
-    ("darker", "white on accent (primary button)", 3.46),
-    ("darker", "danger text on panel", 4.37),
-    ("darker", "field border on panel", 1.55),
-    ("light", "faint text on panel", 4.46),
-    ("light", "white on accent (primary button)", 3.46),
-    ("light", "danger text on panel", 3.23),
-    ("light", "warning text on panel", 1.85),
-    ("light", "accent (focus ring) on panel", 2.78),
-    ("light", "focus colour on panel", 2.78),
-    ("light", "field border on panel", 1.86),
-];
+/// when the pair reaches its target. Every pair across Dark, Darker, and Light now clears WCAG AA.
+const KNOWN_BELOW: &[(&str, &str, f64)] = &[];
 
 #[test]
 fn print_and_hold_the_theme_contrast() {
@@ -89,4 +78,43 @@ fn print_and_hold_the_theme_contrast() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn spotify_dark_surfaces_are_pure_neutral_with_strike_orange_accent() {
+    for kind in [ThemeKind::Dark, ThemeKind::Darker] {
+        let t = Tokens::for_kind(kind);
+        assert_eq!(t.accent, Color32::from_rgb(0xf9, 0x73, 0x16), "{kind:?}: accent must be PWDS Strike Orange");
+        assert_eq!(t.accent_hover, Color32::from_rgb(0xfb, 0x92, 0x3c), "{kind:?}: accent_hover");
+        assert_eq!(t.accent_pressed, Color32::from_rgb(0xea, 0x58, 0x0c), "{kind:?}: accent_pressed");
+        assert_eq!(t.on_accent, Color32::BLACK, "{kind:?}: text on Strike Orange must be pure black (WCAG AAA)");
+        for (name, c) in [
+            ("app_bg", t.app_bg),
+            ("header_bg", t.header_bg),
+            ("panel_bg", t.panel_bg),
+            ("hover", t.hover),
+            ("pressed", t.pressed),
+            ("field_bg", t.field_bg),
+            ("field_border", t.field_border),
+            ("separator", t.separator),
+            ("row", t.row),
+            ("row_alt", t.row_alt),
+            ("tl_bg", t.tl_bg),
+            ("tl_ruler_bg", t.tl_ruler_bg),
+            ("pasteboard", t.pasteboard),
+            ("fx_header", t.fx_header),
+            ("switch_well", t.switch_well),
+            ("text", t.text),
+            ("text_dim", t.text_dim),
+            ("text_faint", t.text_faint),
+        ] {
+            assert!(
+                c.r() == c.g() && c.g() == c.b(),
+                "{kind:?} / {name} = #{:02x}{:02x}{:02x} must be pure neutral charcoal (R == G == B)",
+                c.r(),
+                c.g(),
+                c.b()
+            );
+        }
+    }
 }

@@ -134,7 +134,7 @@ pub fn frontend(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, p: Valu
             json!({"path": path})
         }
         "app.checkForUpdates" | "help.checkForUpdates" => {
-            crate::updates_ui::check(app);
+            crate::updates_ui::check(app, ctx);
             Value::Null
         }
         "app.about" => {

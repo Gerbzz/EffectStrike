@@ -58,13 +58,13 @@ pub fn home_tab(app: &mut EffectcraftApp, ui: &mut egui::Ui, area: Rect) {
     let ctx = ui.ctx().clone();
     let p = ui.painter().with_clip_rect(area);
     let (x, y, w) = (area.min.x, area.min.y, area.width());
-    p.text(pos2(x, y + 6.0), Align2::LEFT_CENTER, crate::i18n::tr("New from Template"), Tokens::semibold(16.0), Color32::WHITE);
+    p.text(pos2(x, y + 6.0), Align2::LEFT_CENTER, crate::i18n::tr("New from Template"), Tokens::semibold(16.0), t.tab_text_active);
     p.text(
         pos2(x, y + 26.0),
         Align2::LEFT_CENTER,
         crate::i18n::tr("Start from a ready-made project. Opening a template makes an untitled copy."),
         Tokens::ui(11.5),
-        t.text_faint,
+        t.text_dim,
     );
     // Save the open project as a user template.
     let can_save = app.session.project.comps().next().is_some();
@@ -102,7 +102,8 @@ pub fn home_tab(app: &mut EffectcraftApp, ui: &mut egui::Ui, area: Rect) {
             let r = Rect::from_min_size(pos2(cx, cy), vec2(card_w, card_h));
             let visible = r.intersects(ui.clip_rect());
             let resp = ui.interact(r, egui::Id::unique(("template-card", &tpl.id)), Sense::click()).on_hover_text(&tpl.description);
-            p.rect_filled(r, 8.0, if resp.hovered() { Color32::from_rgb(0x2c, 0x2e, 0x37) } else { Color32::from_rgb(0x24, 0x26, 0x2e) });
+            p.rect_filled(r, t.radius, if resp.hovered() { t.hover } else { t.panel_bg });
+            p.rect_stroke(r, t.radius, Stroke::new(1.0, if resp.hovered() { t.accent } else { t.separator }), StrokeKind::Inside);
             let tr = Rect::from_min_size(r.min, vec2(card_w, thumb_h));
             let tex = if visible { thumb(app, &ctx, &tpl.id, &mut budget) } else { None };
             match tex {
@@ -110,19 +111,19 @@ pub fn home_tab(app: &mut EffectcraftApp, ui: &mut egui::Ui, area: Rect) {
                     p.image(tex.id(), tr, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
                 }
                 None => {
-                    p.rect_filled(tr, 6.0, Color32::from_rgb(0x1e, 0x20, 0x27));
+                    p.rect_filled(tr, t.radius, t.field_bg);
                     icons::paint(&p, Rect::from_center_size(tr.center(), vec2(22.0, 22.0)), Icon::Comp, t.text_faint);
                 }
             }
-            p.rect_stroke(tr, 6.0, Stroke::new(1.0, if resp.hovered() { t.accent } else { t.separator }), StrokeKind::Inside);
+            p.line_segment([tr.left_bottom(), tr.right_bottom()], Stroke::new(1.0, t.separator));
             // Category chip (built-in) or "Mine".
             let chip = if tpl.builtin { tpl.category.clone() } else { format!("{} · Mine", tpl.category) };
             let g = p.layout_no_wrap(chip, Tokens::medium(10.0), Color32::WHITE);
             let cr = Rect::from_min_size(tr.min + vec2(8.0, 8.0), g.size() + vec2(12.0, 4.0));
-            p.rect_filled(cr, 8.0, Color32::from_black_alpha(150));
+            p.rect_filled(cr, t.radius_sm, Color32::from_black_alpha(185));
             p.galley(cr.min + vec2(6.0, 2.0), g, Color32::WHITE);
             let text = p.with_clip_rect(r.shrink(2.0));
-            text.text(pos2(r.min.x + 10.0, tr.max.y + 16.0), Align2::LEFT_CENTER, &tpl.name, Tokens::semibold(13.0), Color32::WHITE);
+            text.text(pos2(r.min.x + 10.0, tr.max.y + 16.0), Align2::LEFT_CENTER, &tpl.name, Tokens::semibold(13.0), t.tab_text_active);
             let meta = format!("{}×{} · {} · {:.2} fps", tpl.width, tpl.height, fmt_secs(tpl.duration), tpl.frame_rate);
             text.text(pos2(r.min.x + 10.0, tr.max.y + 34.0), Align2::LEFT_CENTER, meta, Tokens::ui(11.0), t.text_dim);
             let ctl = match tpl.controls.len() {
@@ -182,7 +183,7 @@ pub fn show_delete(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
         ui.label(egui::RichText::new(crate::i18n::tr("You can't undo this.")).color(t.text_dim).size(11.0));
         ui.add_space(18.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let r = ui.add(egui::Button::new(egui::RichText::new(crate::i18n::tr("  Delete  ")).color(Color32::WHITE)).fill(t.danger));
+            let r = ui.add(egui::Button::new(egui::RichText::new(crate::i18n::tr("  Delete  ")).color(t.on_danger)).fill(t.danger));
             app.auto.add("dialog.deleteTemplate.delete", r.rect, "Delete");
             if r.clicked() {
                 answer = Some(true);

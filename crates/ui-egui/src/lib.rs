@@ -550,8 +550,10 @@ pub struct EffectcraftApp {
     pub(crate) updates_rt: updates_ui::Runtime,
     /// The framework dialogs (the update dialogs), run once per pass after EffectCraft's own UI.
     pub framework_dialogs: craft_ui::dialog::DialogHost,
-    /// Who EffectCraft is to the framework's dialogs.
+    /// Who EffectStrike is to the framework's dialogs.
     pub(crate) framework_host: std::sync::Arc<craft_host::Host>,
+    /// File/folder picker bridge shared with `framework_host`.
+    pub(crate) framework_files: std::sync::Arc<framework::HostFiles>,
     /// Audio panel VU meters.
     pub meter: audio::Meter,
     /// Waveform peak summaries per footage item (see `panels::waveform`).

@@ -14,33 +14,34 @@ pub fn home_tab(app: &mut EffectcraftApp, ui: &mut egui::Ui, area: Rect) {
     let t = app.tokens;
     let p = ui.painter().with_clip_rect(area);
     let (x, mut y, w) = (area.min.x, area.min.y, area.width());
-    p.text(pos2(x, y + 6.0), Align2::LEFT_CENTER, tr("Learn"), Tokens::semibold(16.0), Color32::WHITE);
+    p.text(pos2(x, y + 6.0), Align2::LEFT_CENTER, tr("Learn"), Tokens::semibold(16.0), t.tab_text_active);
     p.text(
         pos2(x, y + 26.0),
         Align2::LEFT_CENTER,
         crate::i18n::tr("Hands-on tutorials that run inside EffectStrike. Do each step yourself, or press Show me."),
         Tokens::ui(11.5),
-        t.text_faint,
+        t.text_dim,
     );
     y += 44.0;
     let tutorials = effectcraft_engine::learn::tutorials();
     let running = app.session.learn.as_ref().map(|l| l.tutorial.clone());
-    let card_h = 128.0;
+    let card_h = 140.0;
     for tut in &tutorials {
         let r = Rect::from_min_size(pos2(x, y), vec2(w, card_h - 10.0));
         if r.min.y > area.max.y {
             break;
         }
         let resp = ui.interact(r, egui::Id::unique(("learn-card", &tut.id)), Sense::click());
-        p.rect_filled(r, 8.0, if resp.hovered() { Color32::from_rgb(0x2c, 0x2e, 0x37) } else { Color32::from_rgb(0x24, 0x26, 0x2e) });
+        p.rect_filled(r, t.radius, if resp.hovered() { t.hover } else { t.panel_bg });
+        p.rect_stroke(r, t.radius, Stroke::new(1.0, if resp.hovered() { t.accent } else { t.separator }), StrokeKind::Inside);
         // A small original badge: the step count in a circle.
         let badge = Rect::from_min_size(pos2(r.min.x + 16.0, r.min.y + 16.0), vec2(44.0, 44.0));
-        p.circle_filled(badge.center(), 22.0, t.accent.gamma_multiply(0.25));
+        p.circle_filled(badge.center(), 22.0, t.accent.gamma_multiply(if t.kind.is_light() { 0.14 } else { 0.22 }));
         p.circle_stroke(badge.center(), 22.0, Stroke::new(1.5, t.accent));
-        p.text(badge.center() - vec2(0.0, 5.0), Align2::CENTER_CENTER, tut.steps.len().to_string(), Tokens::semibold(15.0), Color32::WHITE);
+        p.text(badge.center() - vec2(0.0, 5.0), Align2::CENTER_CENTER, tut.steps.len().to_string(), Tokens::semibold(15.0), t.tab_text_active);
         p.text(badge.center() + vec2(0.0, 10.0), Align2::CENTER_CENTER, crate::i18n::tr("steps"), Tokens::ui(9.0), t.text_dim);
         let tx = badge.max.x + 16.0;
-        p.text(pos2(tx, r.min.y + 22.0), Align2::LEFT_CENTER, &tut.title, Tokens::semibold(14.0), Color32::WHITE);
+        p.text(pos2(tx, r.min.y + 22.0), Align2::LEFT_CENTER, &tut.title, Tokens::semibold(14.0), t.tab_text_active);
         p.text(pos2(tx, r.min.y + 40.0), Align2::LEFT_CENTER, format!("{} min", tut.minutes), Tokens::ui(11.0), t.text_faint);
         let text_w = (r.max.x - tx - 120.0).max(120.0);
         let g = p.layout(tut.summary.clone(), Tokens::ui(12.0), t.text_dim, text_w);
@@ -90,13 +91,20 @@ pub fn coach(app: &mut EffectcraftApp, ctx: &egui::Context) {
         && let Some(tp) = &st.target
         && let Some(r) = target_rect(app, tp)
     {
-        let time = ctx.input(|i| i.time);
-        let pulse = (0.5 + 0.5 * (time * 4.0).sin()) as f32;
+        let reduced_motion = craft_ui::runtime::env::system_appearance(ctx).appearance.reduced_motion.unwrap_or(false);
+        let pulse = if reduced_motion {
+            0.5
+        } else {
+            let time = ctx.input(|i| i.time);
+            (0.5 + 0.5 * (time * 4.0).sin()) as f32
+        };
         let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("learn-highlight")));
         let hr = r.expand(3.0 + 2.0 * pulse);
         p.rect_stroke(hr, 5.0, Stroke::new(2.0, t.accent.gamma_multiply(0.6 + 0.4 * pulse)), StrokeKind::Outside);
         app.auto.add("learn.highlight", hr, tp);
-        ctx.request_repaint_after(std::time::Duration::from_millis(33));
+        if !reduced_motion {
+            ctx.request_repaint_after(std::time::Duration::from_millis(33));
+        }
     }
     let w = 340.0;
     let mut action: Option<&str> = None;
@@ -105,20 +113,20 @@ pub fn coach(app: &mut EffectcraftApp, ctx: &egui::Context) {
         .fixed_pos(pos2(screen.max.x - w - 20.0, screen.max.y - 250.0))
         .show(ctx, |ui| {
             egui::Frame::new()
-                .fill(Color32::from_rgb(0x26, 0x28, 0x30))
-                .stroke(Stroke::new(1.0, t.accent.gamma_multiply(0.7)))
-                .corner_radius(8.0)
+                .fill(t.panel_bg)
+                .stroke(Stroke::new(1.0, t.field_border))
+                .corner_radius(t.radius)
                 .inner_margin(egui::Margin::same(14))
-                .shadow(egui::epaint::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(140) })
+                .shadow(egui::epaint::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(120) })
                 .show(ui, |ui| {
                     ui.set_width(w - 28.0);
                     ui.horizontal(|ui| {
-                        ui.label(egui::RichText::new(tr("LEARN")).font(Tokens::semibold(10.0)).color(t.accent));
-                        ui.label(egui::RichText::new(&tut.title).font(Tokens::ui(11.0)).color(t.text_dim));
+                        ui.label(egui::RichText::new(&tut.title).font(Tokens::semibold(12.0)).color(t.text_dim));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let (cr, r) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
                             let r = r.on_hover_text(tr("Close tutorial"));
-                            crate::icons::paint(ui.painter(), cr, crate::icons::Icon::Close, if r.hovered() { Color32::WHITE } else { t.text_dim });
+                            crate::a11y::button(&r, tr("Close tutorial"), true);
+                            crate::icons::paint(ui.painter(), cr, crate::icons::Icon::Close, if r.hovered() { t.tab_text_active } else { t.text_dim });
                             app.auto.add("learn.close", r.rect, "Close tutorial");
                             if r.clicked() {
                                 action = Some("close");
@@ -132,9 +140,9 @@ pub fn coach(app: &mut EffectcraftApp, ctx: &egui::Context) {
                         let col = if k < i {
                             t.accent
                         } else if k == i {
-                            Color32::WHITE
+                            t.tab_text_active
                         } else {
-                            Color32::from_gray(80)
+                            t.separator
                         };
                         ui.painter().circle_filled(c, 3.0, col);
                     }
@@ -144,13 +152,13 @@ pub fn coach(app: &mut EffectcraftApp, ctx: &egui::Context) {
                             ui.label(
                                 egui::RichText::new(tr_args("Step {} of {}: {}", &[&(i + 1), &n, &st.title]))
                                     .font(Tokens::semibold(13.0))
-                                    .color(Color32::WHITE),
+                                    .color(t.tab_text_active),
                             );
                             ui.add_space(2.0);
                             ui.label(egui::RichText::new(&st.text).font(Tokens::ui(12.0)).color(t.text));
                         }
                         None => {
-                            ui.label(egui::RichText::new(tr("Tutorial complete")).font(Tokens::semibold(13.0)).color(Color32::WHITE));
+                            ui.label(egui::RichText::new(tr("Tutorial complete")).font(Tokens::semibold(13.0)).color(t.tab_text_active));
                             ui.label(
                                 egui::RichText::new(tr("Nice work. Pick another tutorial on the Home screen's Learn tab."))
                                     .font(Tokens::ui(12.0))

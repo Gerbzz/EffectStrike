@@ -97,6 +97,7 @@ fn colour_swatches(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painte
     let bg = Rect::from_min_size(pos2(x0 + 14.0, y + 10.0), vec2(26.0, 20.0));
     widgets::swatch(ui, bg, [background[0] as f32, background[1] as f32, background[2] as f32, 1.0], egui::Id::unique("paint-bg"), &t);
     let bresp = ui.interact(Rect::from_min_max(pos2(fg.max.x, bg.min.y), bg.max), egui::Id::unique("paint-bg-hit"), Sense::click());
+    crate::a11y::button(&bresp, tr("Background color"), true);
     if bresp.clicked() {
         widgets::open_popup(ui, egui::Id::unique("paint-bg-pop"));
     }
@@ -115,6 +116,7 @@ fn colour_swatches(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painte
     }
     let swap = Rect::from_min_size(pos2(x0 + 46.0, y), vec2(18.0, 14.0));
     let sresp = ui.interact(swap, egui::Id::unique("paint-swap"), Sense::click());
+    crate::a11y::button(&sresp, tr("Swap Paint Colors (X)"), true);
     // Two arrows (foreground over background): drawn, so the icon does not depend on a font
     // carrying U+21C4 (the bundled fonts do not).
     paint_swap_icon(p, swap, if sresp.hovered() { t.text } else { t.text_dim });
@@ -124,6 +126,7 @@ fn colour_swatches(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painte
     }
     let reset = Rect::from_min_size(pos2(x0 + 46.0, y + 18.0), vec2(18.0, 14.0));
     let rresp = ui.interact(reset, egui::Id::unique("paint-reset-colors"), Sense::click());
+    crate::a11y::button(&rresp, tr("Set Paint Colors to Black and White (D)"), true);
     p.rect_filled(Rect::from_min_size(reset.min + vec2(4.0, 3.0), vec2(7.0, 6.0)), 0.0, Color32::WHITE);
     p.rect_stroke(Rect::from_min_size(reset.min + vec2(8.0, 6.0), vec2(7.0, 6.0)), 0.0, Stroke::new(1.0, t.text_dim), StrokeKind::Inside);
     app.auto.add("paint.resetColors", reset, "Default colors");
@@ -205,6 +208,7 @@ pub fn paint(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) -> f32 {
         let r = Rect::from_min_size(pos2(x0 + 56.0 + (i - 1) as f32 * 26.0, y), vec2(22.0, 20.0));
         let resp = ui.interact(r, egui::Id::unique(("clone-preset", i)), Sense::click());
         let on = o.clone_preset == i;
+        crate::a11y::choice_button(&resp, &format!("Clone preset {i}"), tr("Clone preset"), on);
         p.rect_filled(
             r,
             3.0,
@@ -242,7 +246,9 @@ pub fn paint(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) -> f32 {
         // The label stays in its own half of the row, whatever the language.
         let right = if i == 0 { x0 + w / 2.0 - 4.0 } else { f32::INFINITY };
         let text = widgets::label_painter(&p, right).text(pos2(r.max.x + 4.0, r.center().y), Align2::LEFT_CENTER, label, Tokens::ui(11.5), t.text_dim);
-        if widgets::checkbox_labelled_within(ui, r, text, right, on, &t, egui::Id::unique(key)).changed() {
+        let cb = widgets::checkbox_labelled_within(ui, r, text, right, on, &t, egui::Id::unique(key));
+        crate::a11y::check_box(&cb, tr(label), on, true);
+        if cb.changed() {
             set(app, json!({k: !on}));
         }
         app.auto.add(key, r, label);
@@ -285,7 +291,9 @@ pub fn paint(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) -> f32 {
         Tokens::ui(11.5),
         t.text_dim,
     );
-    if widgets::checkbox_labelled_within(ui, r, label, right, o.show_overlay, &t, egui::Id::unique("paint.showOverlay")).changed() {
+    let cb = widgets::checkbox_labelled_within(ui, r, label, right, o.show_overlay, &t, egui::Id::unique("paint.showOverlay"));
+    crate::a11y::check_box(&cb, tr("Clone Source Overlay"), o.show_overlay, true);
+    if cb.changed() {
         set(app, json!({"showOverlay": !o.show_overlay}));
     }
     app.auto.add("paint.showOverlay", r, "Clone Source Overlay");
@@ -293,7 +301,9 @@ pub fn paint(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) -> f32 {
         set(app, json!({"overlayOpacity": nv}));
     }
     let dr = Rect::from_min_size(pos2(x0 + w - 18.0, y), vec2(18.0, 20.0));
-    if widgets::checkbox(ui, dr, o.overlay_difference, &t, egui::Id::unique("paint.overlayDifference")).changed() {
+    let dcb = widgets::checkbox(ui, dr, o.overlay_difference, &t, egui::Id::unique("paint.overlayDifference"));
+    crate::a11y::check_box(&dcb, tr("Difference mode overlay"), o.overlay_difference, true);
+    if dcb.changed() {
         set(app, json!({"overlayDifference": !o.overlay_difference}));
     }
     app.auto.add("paint.overlayDifference", dr, "Difference mode overlay");
@@ -340,6 +350,7 @@ pub fn brushes(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) -> f32 {
         let r = Rect::from_min_size(pos2(x0 + (i % cols) as f32 * cell, y + (i / cols) as f32 * cell), vec2(cell - 2.0, cell - 2.0));
         let resp = ui.interact(r, egui::Id::unique(("brush-preset", i)), Sense::click());
         let on = o.preset == Some(i);
+        crate::a11y::choice_button(&resp, tip.name, tr("Brush preset"), on);
         p.rect_filled(
             r,
             3.0,

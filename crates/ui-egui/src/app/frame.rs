@@ -684,6 +684,7 @@ impl EffectcraftApp {
         panels::precomp::mini_flowchart(self, &ctx);
         panels::home::capture_thumbnail(self);
         panels::dialogs::show(self, &ctx);
+        self.serve_framework_files(&ctx);
         updates_ui::show(self, &ctx);
         panels::scriptui_view::sync_panels(self);
         panels::scriptui_view::show_windows(self, &ctx);
@@ -760,9 +761,16 @@ impl EffectcraftApp {
             let t = &self.tokens;
             let summary = m.lines().next().unwrap_or_default().to_owned();
             let galley = ui.painter().layout_no_wrap(summary, Tokens::ui(12.0), t.text);
-            let r = egui::Rect::from_min_size(egui::pos2(full.min.x + 16.0, full.max.y - 44.0 - lift), galley.size() + egui::vec2(24.0, 14.0));
-            ui.painter().rect_filled(r, 6.0, t.panel_bg);
-            ui.painter().rect_stroke(r, 6.0, egui::Stroke::new(1.0, t.field_border), egui::StrokeKind::Inside);
+            let toast_size = galley.size() + egui::vec2(24.0, 14.0);
+            // Lift the toast cleanly above the Timeline footer (38 pt tall) so it never overlaps
+            // "Toggle Switches / Modes" or the zoom slider at bottom-left.
+            let bottom_clearance = 52.0;
+            let y = (full.max.y - bottom_clearance - toast_size.y - lift).max(full.min.y + 72.0);
+            let r = egui::Rect::from_min_size(egui::pos2(full.min.x + 16.0, y), toast_size);
+            let shadow = ui.style().visuals.popup_shadow.as_shape(r, t.radius);
+            ui.painter().add(shadow);
+            ui.painter().rect_filled(r, t.radius, t.panel_bg);
+            ui.painter().rect_stroke(r, t.radius, egui::Stroke::new(1.0, t.field_border), egui::StrokeKind::Inside);
             ui.painter().galley(r.min + egui::vec2(12.0, 7.0), galley, t.text);
             self.auto.add("toast", r, &m);
             let resp = ui.interact(r, egui::Id::unique("toast"), egui::Sense::click()).on_hover_text(&m);
@@ -796,6 +804,73 @@ impl EffectcraftApp {
                     ui.data_mut(|d| d.remove::<(f64, String)>(key));
                 }
             }
+        }
+    }
+
+    /// Answer any file/folder pick requests queued through `framework_host` (such as Settings ▸
+    /// AI Agents `Browse…`) using EffectStrike's native or async file dialog hooks.
+    fn serve_framework_files(&mut self, ctx: &egui::Context) {
+        use craft_host::{PickKind, Picked};
+        for (id, request) in self.framework_files.drain_pending() {
+            if let Some(spawn) = self.hooks.file_dialog_async.as_ref() {
+                let dialog = match request.kind {
+                    PickKind::Folder => crate::FileDialog::Folder,
+                    PickKind::Open => crate::FileDialog::Open {
+                        exts: request.filters.iter().flat_map(|f| f.extensions.clone()).collect(),
+                        many: false,
+                    },
+                    PickKind::OpenMany => crate::FileDialog::Open {
+                        exts: request.filters.iter().flat_map(|f| f.extensions.clone()).collect(),
+                        many: true,
+                    },
+                    PickKind::Save => crate::FileDialog::save(request.file_name.as_deref().unwrap_or("Untitled")),
+                };
+                let files = std::sync::Arc::clone(&self.framework_files);
+                let ctx_clone = ctx.clone();
+                spawn(
+                    dialog,
+                    Box::new(move |res| {
+                        let picked = match res {
+                            Ok(paths) if paths.is_empty() => Picked::Cancelled,
+                            Ok(paths) => Picked::Paths(paths.into_iter().map(std::path::PathBuf::from).collect()),
+                            Err(err) => Picked::Unavailable(err),
+                        };
+                        files.resolve(id, request, picked);
+                        ctx_clone.request_repaint();
+                    }),
+                );
+                continue;
+            }
+            let picked = match request.kind {
+                PickKind::Folder => match self.hooks.pick_folder.as_ref() {
+                    Some(pick) => match pick() {
+                        Some(path) => Picked::Paths(vec![std::path::PathBuf::from(path)]),
+                        None => Picked::Cancelled,
+                    },
+                    None => Picked::Unavailable("No folder dialog available.".into()),
+                },
+                PickKind::Open | PickKind::OpenMany => match self.hooks.pick_files.as_ref() {
+                    Some(pick) => {
+                        let exts: Vec<&str> = request.filters.iter().flat_map(|f| f.extensions.iter().map(String::as_str)).collect();
+                        let paths = pick(&exts);
+                        if paths.is_empty() {
+                            Picked::Cancelled
+                        } else {
+                            Picked::Paths(paths.into_iter().map(std::path::PathBuf::from).collect())
+                        }
+                    }
+                    None => Picked::Unavailable("No file dialog available.".into()),
+                },
+                PickKind::Save => match self.hooks.pick_save.as_ref() {
+                    Some(pick) => match pick(request.file_name.as_deref().unwrap_or("Untitled")) {
+                        Some(path) => Picked::Saved { path: std::path::PathBuf::from(path), file_type: None },
+                        None => Picked::Cancelled,
+                    },
+                    None => Picked::Unavailable("No save dialog available.".into()),
+                },
+            };
+            self.framework_files.resolve(id, request, picked);
+            ctx.request_repaint();
         }
     }
 }

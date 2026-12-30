@@ -115,6 +115,27 @@ fn main() {
             }
             continue;
         }
+        if method == "resize" {
+            let w = params["width"].as_f64().unwrap_or(1680.0) as f32;
+            let h = params["height"].as_f64().unwrap_or(1020.0) as f32;
+            harness.set_size(egui::vec2(w, h));
+            settle(&mut harness, 0.4);
+            println!("{}", json!({"method": method, "reply": {"ok": true, "width": w, "height": h}}));
+            continue;
+        }
+        if method == "settle" {
+            let secs = params["secs"].as_f64().unwrap_or(0.5);
+            settle(&mut harness, secs);
+            println!("{}", json!({"method": method, "reply": {"ok": true}}));
+            continue;
+        }
+        if method == "status" {
+            harness.state_mut().ui.status = params["text"].as_str().unwrap_or_default().to_string();
+            step_frame(&mut harness);
+            step_frame(&mut harness);
+            println!("{}", json!({"method": method, "reply": {"ok": true}}));
+            continue;
+        }
         // Pointer input straight into the harness (menus and popups need real input events):
         // {"method":"pointer","params":{"x":237,"y":12,"click":true}}
         if method == "pointer" {

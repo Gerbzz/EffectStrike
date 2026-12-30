@@ -405,8 +405,9 @@ impl ButtonBar {
         let r = Rect::from_min_size(pos2(bar.max.x - 8.0 - Self::MORE_W, bar.center().y - 9.0), vec2(Self::MORE_W, 18.0));
         let pid = egui::Id::unique(MORE_POPUP);
         let resp = ui.interact(r, pid.with("button"), Sense::click()).on_hover_text(crate::i18n::tr("More"));
+        crate::a11y::menu_button(&resp, crate::i18n::tr("More"), widgets::popup_is_open(ui, pid));
         p.rect_filled(r, 3.0, if resp.hovered() { t.hover } else { pal.button });
-        p.text(r.center(), Align2::CENTER_CENTER, "»", Tokens::ui(12.0), pal.button_text);
+        crate::icons::paint(p, Rect::from_center_size(r.center(), vec2(12.0, 12.0)), crate::icons::Icon::ChevronsRight, pal.button_text);
         app.auto.add("timeline.graph.more", r, "More");
         if resp.clicked() {
             let open = widgets::popup_is_open(ui, pid);

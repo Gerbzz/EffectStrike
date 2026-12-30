@@ -294,7 +294,7 @@ pub fn invoke(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, params: V
     if effectcraft_engine::find_command(id).is_none() {
         app.session.check_gate(id, &params)?;
     }
-    if matches!(id, "effects.copyPresetsFolderPath" | "mediaBrowser.copySourcePath") {
+    if matches!(id, "effects.copyPresetsFolderPath" | "mediaBrowser.copySourcePath" | "app.checkForUpdates" | "help.checkForUpdates") {
         return frontend(app, ctx, id, params);
     }
     // Layer ▸ New ▸ Text (menu, shortcut, context menus) puts an insertion point in the centre of
@@ -336,8 +336,88 @@ pub fn invoke(app: &mut EffectcraftApp, ctx: &egui::Context, id: &str, params: V
                 return run_engine(app, ctx, "project.select", json!({"items":items}));
             }
             "edit.deselectAll" => return run_engine(app, ctx, "project.select", json!({"items":[]})),
-            "edit.cut" | "edit.copy" | "edit.paste" | "edit.copyWithPropertyLinks" | "edit.copyWithRelativePropertyLinks" | "edit.copyExpressionOnly" => {
-                return Err("Project clipboard actions are not supported yet".into());
+            "edit.copy" => {
+                let ids: Vec<u64> = app
+                    .session
+                    .state
+                    .project_selection
+                    .iter()
+                    .filter(|id| app.session.project.item(**id).is_some_and(|i| !i.is_folder()))
+                    .map(|id| id.0)
+                    .collect();
+                if ids.is_empty() {
+                    return Err("Select a composition, footage, or solid item to copy".into());
+                }
+                let n = ids.len();
+                app.ui.project_clipboard = ids;
+                app.ui.project_clipboard_cut = false;
+                let msg = if n == 1 { "Copied 1 project item".to_string() } else { format!("Copied {n} project items") };
+                app.say(ctx, msg);
+                return Ok(json!({"copied": n}));
+            }
+            "edit.cut" => {
+                let ids: Vec<u64> = app
+                    .session
+                    .state
+                    .project_selection
+                    .iter()
+                    .filter(|id| app.session.project.item(**id).is_some())
+                    .map(|id| id.0)
+                    .collect();
+                if ids.is_empty() {
+                    return Err("Select a project item to cut".into());
+                }
+                let n = ids.len();
+                app.ui.project_clipboard = ids;
+                app.ui.project_clipboard_cut = true;
+                let msg = if n == 1 {
+                    "Cut 1 project item — paste into a folder to move".to_string()
+                } else {
+                    format!("Cut {n} project items — paste into a folder to move")
+                };
+                app.say(ctx, msg);
+                return Ok(json!({"cut": n}));
+            }
+            "edit.paste" => {
+                use effectcraft_engine::project::ItemId;
+                let valid: Vec<u64> = app.ui.project_clipboard.iter().copied().filter(|id| app.session.project.item(ItemId(*id)).is_some()).collect();
+                if valid.is_empty() {
+                    return Err("Project clipboard is empty".into());
+                }
+                // Destination folder: selected folder, else parent of first selected item, else root.
+                let dest_folder: Option<u64> = match app.session.state.project_selection.as_slice() {
+                    [only] => app.session.project.item(*only).and_then(|it| if it.is_folder() { Some(it.id.0) } else { it.parent.map(|p| p.0) }),
+                    [first, ..] => app.session.project.item(*first).and_then(|it| it.parent.map(|p| p.0)),
+                    [] => None,
+                };
+                if app.ui.project_clipboard_cut {
+                    let res = run_engine(app, ctx, "project.move", json!({"items": valid, "folder": dest_folder}))?;
+                    app.ui.project_clipboard.clear();
+                    app.ui.project_clipboard_cut = false;
+                    return Ok(res);
+                }
+                let non_folders: Vec<u64> = valid
+                    .iter()
+                    .copied()
+                    .filter(|id| app.session.project.item(ItemId(*id)).is_some_and(|i| !i.is_folder()))
+                    .collect();
+                if non_folders.is_empty() {
+                    return Err("Select a composition, footage, or solid item to paste".into());
+                }
+                let res = run_engine(app, ctx, "project.duplicate", json!({"items": non_folders}))?;
+                if let Some(new_ids) = res.get("items").and_then(Value::as_array) {
+                    let created: Vec<u64> = new_ids.iter().filter_map(Value::as_u64).collect();
+                    if !created.is_empty() {
+                        let needs_move = created.iter().any(|id| app.session.project.item(ItemId(*id)).and_then(|i| i.parent.map(|p| p.0)) != dest_folder);
+                        if needs_move {
+                            let _ = run_engine(app, ctx, "project.move", json!({"items": created, "folder": dest_folder}));
+                        }
+                    }
+                }
+                return Ok(res);
+            }
+            "edit.copyWithPropertyLinks" | "edit.copyWithRelativePropertyLinks" | "edit.copyExpressionOnly" => {
+                return Err("Select a layer or property in the Timeline to use this command".into());
             }
             _ => {}
         }

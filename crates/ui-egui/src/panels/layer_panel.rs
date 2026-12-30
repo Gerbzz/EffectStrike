@@ -453,6 +453,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let space = super::space_hand(&ctx);
     if space || matches!(app.ui.tool, Tool::Hand | Tool::Zoom) {
         let resp = ui.interact(area, egui::Id::unique("layer-panel-nav"), Sense::click_and_drag());
+        crate::a11y::role_name(&resp, egui::accesskit::Role::Canvas, tr("Layer canvas"));
         let alt = ui.input(|i| i.modifiers.alt);
         if resp.hovered() {
             ctx.set_cursor_icon(match app.ui.tool {
@@ -484,6 +485,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     }
     // Interaction: paint tools.
     let resp = ui.interact(area, egui::Id::unique("layer-panel-interact"), Sense::click_and_drag());
+    crate::a11y::role_name(&resp, egui::accesskit::Role::Canvas, tr("Layer canvas"));
     let kind = app.ui.tool.paint_kind();
     let o = app.session.state.paint.clone();
     let did = egui::Id::unique("layer-panel-drag");

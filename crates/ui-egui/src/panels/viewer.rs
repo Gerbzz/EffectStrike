@@ -999,6 +999,7 @@ fn phase_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui, ectx: &EvalCtx, v: &m
     // (`multiview::pre_activate`) was its sensor's, and is this interaction's now.
     let viewer = multiview::input_id(multiview::active_pos(app, cid));
     let resp = ui.interact(area, viewer, Sense::click_and_drag());
+    crate::a11y::role_name(&resp, egui::accesskit::Role::Canvas, crate::i18n::tr("Composition canvas"));
     crate::framework::host_canvas(ui.ctx(), viewer);
     let menu_hits_id = egui::Id::unique(("viewer-menu-hits", cid.0));
     // A right-click an overlay took (the Cryptomatte eyedropper's) opens the menu too.

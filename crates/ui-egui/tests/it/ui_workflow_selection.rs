@@ -324,7 +324,10 @@ fn project_edit_commands_do_not_target_timeline_layers() {
     effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "edit.duplicate", json!({})).unwrap();
     assert_eq!(h.state().session.active_comp().unwrap().layers.len(), 4);
     assert_ne!(h.state().session.state.project_selection, vec![comp]);
-    assert!(effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "edit.cut", json!({})).is_err());
+    effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "edit.cut", json!({})).unwrap();
+    assert!(!h.state().ui.project_clipboard.is_empty());
+    assert!(h.state().ui.project_clipboard_cut);
+    assert!(effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "edit.copyExpressionOnly", json!({})).is_err());
     assert!(h.state().session.active_comp().unwrap().layer(id).is_some());
     effectcraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "edit.deselectAll", json!({})).unwrap();
     assert!(h.state().session.state.project_selection.is_empty());

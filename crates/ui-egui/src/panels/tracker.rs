@@ -89,7 +89,9 @@ fn button(app: &mut EffectcraftApp, ui: &mut egui::Ui, r: Rect, text: &str, enab
     app.auto.add(id, r, text);
     let text = crate::i18n::tr(text);
     if !enabled {
-        ui.painter().rect_filled(r, r.height() / 2.0, Color32::from_rgb(0x2a, 0x2a, 0x2a));
+        let radius = t.radius.min(r.height() / 2.0);
+        ui.painter().rect_filled(r, radius, t.field_bg);
+        ui.painter().rect_stroke(r, radius, Stroke::new(1.0, t.separator), StrokeKind::Inside);
         widgets::text_fit(ui.painter(), r.center(), Align2::CENTER_CENTER, text, Tokens::medium(12.0), r.width(), t.text_faint);
         return false;
     }
@@ -263,6 +265,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) -> f32 {
                 widgets::checkbox_labelled_within(ui, cr, label, right, on && transformish, &t, egui::Id::unique(("tracker-cb", key)))
             })
             .inner;
+        crate::a11y::check_box(&resp, text, on && transformish, transformish);
         app.auto.add(&format!("tracker.{key}"), cr, text);
         if resp.changed() && transformish {
             run(app, &ctx, "track.setType", with(json!({ key: !on })));
@@ -310,6 +313,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) -> f32 {
         let resp = ui.interact(r, egui::Id::unique(("tracker-analyze", id)), Sense::click()).on_hover_text(tip);
         let stop = tracking && running_dir == Some(dir) && !frame;
         let on = enabled && (!tracking || stop);
+        crate::a11y::button(&resp, tip, on);
         p.rect_filled(r, 4.0, if resp.hovered() && on { t.hover } else { t.field_bg });
         p.rect_stroke(r, 4.0, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
         analyze_glyph(&p, r, fwd, frame, stop, if on { t.text } else { t.text_faint });
@@ -403,6 +407,7 @@ fn mask_mode(app: &mut EffectcraftApp, ui: &mut egui::Ui, ctx: &egui::Context, p
         let resp = ui.interact(r, egui::Id::unique(("tracker-mask-track", id)), Sense::click()).on_hover_text(tip);
         let stop = running && running_dir == Some(dir) && !frame;
         let on = !running || stop;
+        crate::a11y::button(&resp, tip, on);
         p.rect_filled(r, 4.0, if resp.hovered() && on { t.hover } else { t.field_bg });
         p.rect_stroke(r, 4.0, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
         analyze_glyph(p, r, fwd, frame, stop, if on { t.text } else { t.text_faint });
@@ -490,7 +495,7 @@ fn ok_cancel(ui: &mut egui::Ui, app: &mut EffectcraftApp, t: &Tokens, prefix: &s
     let (mut ok, mut cancel) = (false, false);
     ui.add_space(14.0);
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        let r = ui.add(egui::Button::new(egui::RichText::new(crate::i18n::tr("   OK   ")).color(Color32::WHITE)).fill(t.accent));
+        let r = ui.add(egui::Button::new(egui::RichText::new(crate::i18n::tr("   OK   ")).color(t.on_accent)).fill(t.accent));
         app.auto.add(&format!("{prefix}.ok"), r.rect, "OK");
         ok = r.clicked();
         let r = ui.button(crate::i18n::tr("Cancel"));

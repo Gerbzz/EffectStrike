@@ -385,17 +385,19 @@ fn theme_preview(ui: &mut egui::Ui, kind: ThemeKind, width: f32) {
     painter.rect_filled(rect, 3.0, p.app_bg);
     let bar = Rect::from_min_size(rect.min, vec2(rect.width(), 13.0));
     painter.rect_filled(bar, 0.0, p.header_bg);
-    // The brand mark, the tools (the Selection tool is active) and the Discord pill.
+    // The brand mark, the tools (the Selection tool is active) and right-side utility icons.
     painter.rect_filled(Rect::from_min_size(bar.min + vec2(4.0, 3.0), vec2(7.0, 7.0)), 2.0, p.accent);
     for i in 0..7 {
         let c = if i == 0 { p.accent } else { p.icon };
         painter.rect_filled(Rect::from_min_size(bar.min + vec2(16.0 + i as f32 * 8.0, 4.0), vec2(5.0, 5.0)), 1.0, c);
     }
-    painter.rect_filled(
-        Rect::from_min_max(pos2(bar.right() - 22.0, bar.top() + 3.0), pos2(bar.right() - 4.0, bar.bottom() - 3.0)),
-        3.5,
-        egui::Color32::from_rgb(0x58, 0x65, 0xf2),
-    );
+    for i in 0..2 {
+        painter.rect_filled(
+            Rect::from_min_size(pos2(bar.right() - 18.0 + i as f32 * 8.0, bar.top() + 4.0), vec2(5.0, 5.0)),
+            1.0,
+            p.icon,
+        );
+    }
     let gap = 2.0;
     let body = Rect::from_min_max(pos2(rect.left() + gap, bar.bottom() + gap), pos2(rect.right() - gap, rect.bottom() - gap));
     let right_w = (body.width() * 0.22).round();
@@ -421,8 +423,8 @@ fn theme_preview(ui: &mut egui::Ui, kind: ThemeKind, width: f32) {
     painter.rect_filled(paste, 0.0, p.pasteboard);
     let frame_h = (paste.height() - 6.0).max(4.0);
     let frame = Rect::from_center_size(paste.center(), vec2((frame_h * 16.0 / 9.0).min(paste.width() - 6.0), frame_h));
-    painter.rect_filled(frame, 0.0, egui::Color32::from_rgb(0x14, 0x1c, 0x4a));
-    painter.circle_stroke(frame.center(), frame.height() * 0.36, egui::Stroke::new(0.8, egui::Color32::from_rgb(0x4a, 0x7c, 0xe8)));
+    painter.rect_filled(frame, 0.0, egui::Color32::from_rgb(0x0a, 0x0a, 0x0a));
+    painter.circle_stroke(frame.center(), frame.height() * 0.36, egui::Stroke::new(0.8, p.accent));
     painter.rect_filled(Rect::from_center_size(frame.center(), vec2(frame.width() * 0.5, 2.5)), 1.0, egui::Color32::WHITE);
     // Preview and Properties.
     let column = Rect::from_min_max(pos2(body.right() - right_w, body.top()), body.max);
@@ -1095,10 +1097,6 @@ fn agents_page(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, acts: &m
         return;
     }
     let out = AgentsPage::new(KEY, &mut draft, &status).mcp_flag(true).show(ui);
-    if out.browsing.is_some() {
-        // EffectCraft gives the shared page no file service yet: say so rather than do nothing.
-        app.ui.status = tr("Browse… isn't available on this page yet: type the folder's path.").to_string();
-    }
     if !out.changed {
         return;
     }
@@ -1146,7 +1144,7 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                     page = all[idx + 1].id.to_string();
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let r = ui.add(egui::Button::new(RichText::new(tr("   OK   ")).color(Color32::WHITE)).fill(t.accent));
+                    let r = ui.add(egui::Button::new(RichText::new(tr("   OK   ")).color(t.on_accent)).fill(t.accent));
                     app.auto.add("settings.ok", r.rect, "OK");
                     ok |= r.clicked();
                     let r = ui.button(tr("Cancel"));
@@ -1195,7 +1193,7 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                             crate::i18n::settings_page_title(p.title),
                             Tokens::ui(12.5),
                             (page_width - 20.0).max(0.0),
-                            if sel { Color32::WHITE } else { t.text },
+                            if sel { t.on_accent } else { t.text },
                         );
                         if resp.has_focus() {
                             ui.painter().rect_stroke(r.shrink(1.0), 3.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
@@ -1347,7 +1345,7 @@ pub fn recovery(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
         }
         ui.add_space(14.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let b = ui.add(egui::Button::new(RichText::new(tr(" Open Auto-Save ")).color(Color32::WHITE)).fill(t.accent));
+            let b = ui.add(egui::Button::new(RichText::new(tr(" Open Auto-Save ")).color(t.on_accent)).fill(t.accent));
             app.auto.add("recovery.openAutoSave", b.rect, "Open Auto-Save");
             if b.clicked() {
                 choice = Some("autosave");

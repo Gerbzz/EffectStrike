@@ -253,6 +253,7 @@ fn pick_whip(
 ) -> egui::Response {
     let WhipText { auto, label, hint } = text;
     let resp = ui.interact(rect, egui::Id::unique(("pick-whip", kind, layer, prop)), Sense::drag()).on_hover_text(hint);
+    crate::a11y::button(&resp, hint, true);
     icons::paint(p, rect.shrink(1.0), Icon::PickWhip, if resp.hovered() || resp.dragged() { app.tokens.text } else { app.tokens.text_dim });
     app.auto.add(auto, rect, label);
     if resp.drag_started() {
@@ -419,10 +420,10 @@ struct Row {
     kind: RowKind,
 }
 
-const AV_W: f32 = 76.0;
+const AV_W: f32 = 72.0;
 const LABEL_W: f32 = 20.0;
 const NUM_W: f32 = 26.0;
-const SW: f32 = 19.0;
+const SW: f32 = 18.0;
 
 /// The Timeline's columns in After Effects' order: (id, header label). Right-click a column
 /// header to show or hide them; the name column is always shown.
@@ -476,7 +477,7 @@ const KEYS_W: f32 = 56.0;
 const COMMENT_W: f32 = 120.0;
 const TIME_W: f32 = 72.0;
 const STRETCH_W: f32 = 60.0;
-const PARENT_W: f32 = 116.0;
+const PARENT_W: f32 = 112.0;
 const PROPERTY_WHIP_CENTER: f32 = 9.0;
 const PROPERTY_WHIP_SIZE: f32 = 15.0;
 const PROPERTY_NAME_OFFSET: f32 = 12.0;
@@ -489,7 +490,7 @@ const PROPERTY_VECTOR_LINK_W: f32 = 18.0;
 const PROPERTY_VECTOR_SEPARATOR_W: f32 = 8.0;
 const MODES_W: f32 = 92.0 + 112.0;
 /// The name column's width before its edge is dragged (it also fills a wider pane).
-const NAME_W: f32 = 190.0;
+const NAME_W: f32 = 160.0;
 /// The narrowest the name column gets.
 const MIN_NAME_W: f32 = 120.0;
 /// The narrowest an edge drag leaves the other resizable columns.
@@ -2057,6 +2058,7 @@ fn layer_switch(
 ) {
     let SwitchSpec { row, br, icon, on, id, layer, name, others } = *spec;
     let resp = widgets::icon_toggle(ui, br, icon, on, t, id, Sense::click_and_drag());
+    crate::a11y::toggle_button(&resp, tr(switch_tip(name).unwrap_or(name)), on);
     // What the switch does, as its column header says.
     let resp = match switch_tip(name) {
         Some(tip) => resp.on_hover_text(tr(tip)),
@@ -2385,7 +2387,10 @@ fn layout(app: &mut EffectcraftApp, ui: &egui::Ui, rect: Rect, cid: ItemId, comp
     let natural_w = vis.natural();
     let left_w = outline_splitter(app, ui, rect, natural_w);
     let header_h = if left_w < 460.0 { 72.0 } else { 48.0 };
-    let content_w = natural_w.max(left_w);
+    // When the user hasn't locked a custom Name width, flex Name down toward MIN_NAME_W
+    // before overflowing so columns like Parent & Link never clip off the right edge.
+    let min_natural = if vis.name_set { natural_w } else { vis.fixed() + MIN_NAME_W + vis.value_reserve() };
+    let content_w = min_natural.max(left_w);
     let probe = cols(0.0, content_w, vis);
     let value_sig = [probe.value_x, probe.parent, content_w];
     let value_overflow = ctx.data(|d| d.get_temp::<ValueRooms>(value_overflow_id(cid))).filter(|r| r.sig == value_sig).map_or(0.0, |r| r.most());
@@ -2522,8 +2527,10 @@ fn begin_rows(app: &mut EffectcraftApp, ui: &mut egui::Ui, tl: Tl) -> Rw {
     // Registered before the rows so keys, bars and editors on top of it get the pointer first.
     let empty_rect = if graph_on { Rect::NOTHING } else { Rect::from_min_max(pos2(graph_x0, rows_rect.min.y), rows_rect.max) };
     let empty = ui.interact(empty_rect, egui::Id::unique("tl-graph-bg"), Sense::click_and_drag());
+    crate::a11y::role_name(&empty, egui::accesskit::Role::Canvas, tr("Timeline tracks"));
     let outline_rect = Rect::from_min_max(rows_rect.min, pos2(graph_x0 - 1.0, rows_rect.max.y));
     let outline_empty = ui.interact(outline_rect, egui::Id::unique("tl-layer-bg"), Sense::click_and_drag());
+    crate::a11y::role_name(&outline_empty, egui::accesskit::Role::Canvas, tr("Timeline layers"));
     app.auto.add("timeline.layerMarquee", outline_rect, "Drag empty outline to select layers");
     Rw {
         lp,
@@ -3107,7 +3114,8 @@ fn header_timecode(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &Tl) {
     let p = g.p.clone();
     let tc = crate::panels::timecode(&app.session, &comp, time);
     let tc_resp = ui.interact(tc_rect, egui::Id::unique("tl-timecode"), Sense::click_and_drag());
-    p.text(tc_rect.left_center(), Align2::LEFT_CENTER, &tc, Tokens::semibold(16.0), t.timecode);
+    crate::a11y::button(&tc_resp, &format!("{}: {tc}", tr("Current time")), true);
+    p.text(tc_rect.left_center(), Align2::LEFT_CENTER, &tc, Tokens::mono(15.5), t.timecode);
     // Under it the other style (frames under timecode, timecode under frames) and the rate.
     let settings = &app.session.project.settings;
     let other = if settings.time_display == effectcraft_engine::project::TimeDisplayStyle::Timecode {
@@ -3225,6 +3233,7 @@ fn time_navigator(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &Tl) {
     // The middle scrolls at the current zoom; each end is a handle that moves that side of the
     // visible span (pulled in: zoomed in; stretched to the whole track: the whole comp).
     let nresp = ui.interact(nav, egui::Id::unique("tl-nav"), Sense::drag());
+    crate::a11y::button(&nresp, tr("Time navigator"), true);
     app.auto.add("timeline.navigator", nav, "Time navigator");
     if nresp.dragged() {
         let d = nresp.drag_delta().x as f64 / nav.width() as f64 * comp.duration.seconds();
@@ -3238,7 +3247,9 @@ fn time_navigator(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &Tl) {
     for (end, x) in [("start", nav_vis.min.x), ("end", nav_vis.max.x)] {
         let hr = Rect::from_center_size(pos2(x, nav.center().y), vec2(10.0, nav.height() + 6.0));
         let hresp = ui.interact(hr, egui::Id::unique(("tl-nav", end)), Sense::drag());
-        app.auto.add(&format!("timeline.navigator.{end}"), hr, if end == "start" { "Time navigator start" } else { "Time navigator end" });
+        let hlabel = if end == "start" { "Time navigator start" } else { "Time navigator end" };
+        crate::a11y::button(&hresp, tr(hlabel), true);
+        app.auto.add(&format!("timeline.navigator.{end}"), hr, hlabel);
         if hresp.hovered() || hresp.dragged() {
             ctx.set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
         }
@@ -3281,6 +3292,7 @@ fn work_area_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Tl) {
     let shift = ui.input(|i| i.modifiers.shift);
     let bar = wa.intersect(wa_row);
     let bresp = ui.interact(bar, egui::Id::unique("wa-bar"), Sense::click_and_drag());
+    crate::a11y::button(&bresp, tr("Work area"), true);
     app.auto.add("timeline.workArea.bar", bar, "Work area");
     // Right-click: the work area's commands (After Effects).
     crate::widgets::context_menu(&bresp, |ui| {
@@ -3314,6 +3326,7 @@ fn work_area_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Tl) {
         };
         p.rect_filled(handle, 2.0, t.accent);
         let resp = ui.interact(hr, egui::Id::unique(("wa", set)), Sense::drag());
+        crate::a11y::button(&resp, tr(if set == "begin" { "Work area start" } else { "Work area end" }), true);
         app.auto.add(&format!("timeline.workArea.{set}"), hr, set);
         if resp.dragged() || resp.hovered() {
             ctx.set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
@@ -3423,13 +3436,13 @@ fn ruler_ticks(app: &mut EffectcraftApp, g: &Tl) {
     let pr = p.with_clip_rect(Rect::from_min_max(pos2(graph_x0, ruler.min.y), pos2(bin.min.x, ruler.max.y)));
     while s <= tm.t(graph_x1) + secs_per_label {
         let x = tm.x(s);
-        pr.line_segment([pos2(x, ruler.max.y - 10.0), pos2(x, ruler.max.y)], Stroke::new(1.0, t.tl_ruler_tick));
+        pr.line_segment([pos2(x, ruler.max.y - 9.0), pos2(x, ruler.max.y)], Stroke::new(1.0, t.tl_ruler_tick));
         let fno = (s / fd).round() as i64;
         let label = ruler_label(fno, fps_i, &app.session.project.settings);
-        // A label that would run under the marker bin is left out rather than cut to a stray digit.
-        let g = pr.layout_no_wrap(label, Tokens::ui(10.0), t.tl_ruler_text);
+        // Tabular monospace numerals in the upper band of the ruler so the playhead handle never covers 00:00f.
+        let g = pr.layout_no_wrap(label, Tokens::mono(10.0), t.tl_ruler_text);
         if x + 3.0 + g.size().x <= bin.min.x {
-            pr.galley(pos2(x + 3.0, ruler.max.y - 16.0 - g.size().y / 2.0), g, t.tl_ruler_text);
+            pr.galley(pos2(x + 3.0, (ruler.min.y + 6.5 - g.size().y / 2.0).max(ruler.min.y + 1.0)), g, t.tl_ruler_text);
         }
         for k in 1..5 {
             let xx = tm.x(s + secs_per_label * k as f64 / 5.0);
@@ -3455,6 +3468,7 @@ fn ruler_scrub(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &Tl) {
         egui::Id::unique("tl-ruler"),
         Sense::click_and_drag(),
     );
+    crate::a11y::slider(&rresp, tr("Timeline ruler"), app.session.time().seconds() as f32, tr("Scrub current time"));
     if ((rresp.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_down())) || rresp.clicked())
         && let Some(pt) = rresp.interact_pointer_pos()
     {
@@ -3526,17 +3540,18 @@ fn column_header_icons(app: &mut EffectcraftApp, g: &Tl) {
     // Column headers scroll with the outline and never spill into the time ruler.
     let hp = p.with_clip_rect(Rect::from_min_max(ch.min, pos2(graph_x0 - 1.0, ch.max.y)));
     let hic = |icon: Icon, x: f32| icons::paint(&hp, Rect::from_center_size(pos2(x, hy), vec2(12.0, 12.0)), icon, t.text_dim);
-    // A title stays inside its column: a narrowed column cuts it.
+    // A title stays inside its column and elides cleanly rather than slicing mid-letter.
     let htext = |col: &str, x: f32, s: &str| {
         let Some((a, w)) = cw.span(col) else { return };
         let clip = Rect::from_min_max(pos2(a, ch.min.y), pos2(a + w, ch.max.y)).intersect(hp.clip_rect());
-        hp.with_clip_rect(clip).text(pos2(x, hy), Align2::LEFT_CENTER, crate::i18n::tr(s), Tokens::ui(11.0), t.text_dim);
+        let max_w = (a + w - x - 4.0).max(0.0);
+        widgets::text_fit(&hp.with_clip_rect(clip), pos2(x, hy), Align2::LEFT_CENTER, crate::i18n::tr(s), Tokens::ui(11.0), max_w, t.text_dim);
     };
     if vis.av {
-        hic(Icon::Eye, cw.av + 10.0);
-        hic(Icon::Speaker, cw.av + 28.0);
-        hic(Icon::Solo, cw.av + 46.0);
-        hic(Icon::Lock, cw.av + 64.0);
+        hic(Icon::Eye, cw.av + 9.0);
+        hic(Icon::Speaker, cw.av + 27.0);
+        hic(Icon::Solo, cw.av + 45.0);
+        hic(Icon::Lock, cw.av + 63.0);
     }
     if vis.keys {
         htext("keys", cw.keys + 6.0, "Keys");
@@ -3588,6 +3603,7 @@ fn column_header_interact(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut T
     // Click (the name's: Source Name / Layer Name), right-click (the column menu) and drag
     // sideways (move the column).
     let hresp = ui.interact(hdr_rect, egui::Id::unique("tl-colhdr"), Sense::CLICK | Sense::DRAG);
+    crate::a11y::button(&hresp, tr("Timeline column headers"), true);
     app.auto.add("timeline.header", hdr_rect, "Columns (right-click)");
     let shown: Vec<_> = cw.vis.order.map(|i| COLUMNS[i].0).into_iter().filter(|id| cw.vis.shown(id)).collect();
     for id in &shown {
@@ -4003,7 +4019,7 @@ fn layer_av_switches(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc
         (Icon::Lock, sw.locked, "lock", switch_applies(layer, "lock", &app.session.project)),
     ];
     for (i, (icon, on, name, applicable)) in av_items.into_iter().enumerate() {
-        let br = Rect::from_center_size(pos2(cw.av + 10.0 + 18.0 * i as f32, cy), vec2(15.0, 15.0));
+        let br = Rect::from_center_size(pos2(cw.av + 9.0 + 18.0 * i as f32, cy), vec2(15.0, 15.0));
         if !applicable || !vis.av {
             continue;
         }
@@ -4036,6 +4052,7 @@ fn layer_label_swatch(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, r
         let lr = Rect::from_center_size(pos2(cw.label + 10.0, cy), vec2(12.0, 12.0));
         lp.rect_filled(lr, 2.0, t.label(layer.label));
         let lresp = ui.interact(lr, egui::Id::unique(("label", layer.id.0)), Sense::click());
+        crate::a11y::button(&lresp, &format!("{}: {}", tr("Label"), layer.label.name()), true);
         app.auto.add(&format!("timeline.layer.{}.label", layer.id.0), lr, layer.label.name());
         // Click (or right-click) the swatch for the label menu (After Effects).
         let pop = egui::Id::unique(("label-pop", layer.id.0));
@@ -4079,9 +4096,11 @@ fn layer_twirl_and_icon(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw,
     let row_x0 = if vis.num && (cw.num + NUM_W - cw.name).abs() < 0.5 { cw.num } else { cw.name + 16.0 };
     let row_resp =
         ui.interact(Rect::from_min_max(pos2(row_x0, r.min.y), pos2(cw.name_end, r.max.y)), egui::Id::unique(("row", layer.id.0)), Sense::click_and_drag());
+    let open = app.ui.timeline.open_layers.contains(&layer.id.0);
+    let layer_num = g.tl.comp.index_of(layer.id).unwrap_or(0);
+    crate::a11y::tree_item(&row_resp, &format!("{layer_num}. {}", layer.name), rc.is_sel, 1, Some(open));
     // Twirl + icon + name.
     let tw = Rect::from_center_size(pos2(cw.name + 8.0, cy), vec2(14.0, 14.0));
-    let open = app.ui.timeline.open_layers.contains(&layer.id.0);
     if widgets::twirl(ui, tw, open, egui::Id::unique(("twirl", layer.id.0)), &t).clicked() {
         ui_actions.push(UiAct::ToggleLayer(layer.id.0, ui.input(|i| i.modifiers.alt || i.modifiers.command)));
     }
@@ -4272,6 +4291,7 @@ fn layer_mode_cell(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc: 
     let tr = Rect::from_center_size(pos2(cw.mode + 76.0 + 6.0, cy), vec2(14.0, 14.0));
     app.auto.add(&format!("timeline.layer.{}.preserveTransparency", layer.id.0), tr, "Preserve Transparency");
     let pt = widgets::checkbox(ui, tr, layer.preserve_transparency, &t, egui::Id::unique(("pt", layer.id.0)));
+    crate::a11y::check_box(&pt, crate::i18n::tr("Preserve Transparency"), layer.preserve_transparency, true);
     let pt = match switch_tip("preserveTransparency") {
         Some(tip) => pt.on_hover_text(crate::i18n::tr(tip)),
         None => pt,
@@ -4376,7 +4396,7 @@ fn layer_parent_cell(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc
             hint: crate::i18n::tr("Parent pick whip: drag onto a layer"),
         },
     );
-    let pr_rect = Rect::from_min_size(pos2(cw.parent + 20.0, cy - 9.0), vec2(94.0, 18.0));
+    let pr_rect = Rect::from_min_size(pos2(cw.parent + 20.0, cy - 9.0), vec2(90.0, 18.0));
     let none = crate::i18n::tr("None");
     let plabel = layer.parent.and_then(|p| comp.layer(p)).map(|l| format!("{}. {}", comp.index_of(l.id).unwrap_or(0), l.name)).unwrap_or_else(|| none.into());
     let presp = widgets::dropdown(ui, pr_rect, &plabel, &t, egui::Id::unique(("parent", layer.id.0)));
@@ -4509,6 +4529,9 @@ fn layer_bar_hits(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc: &
     let body = ui.interact(body_r, egui::Id::unique(("bar", layer.id.0)), Sense::click_and_drag());
     let lin = ui.interact(in_r, egui::Id::unique(("bar-in", layer.id.0)), Sense::drag());
     let lout = ui.interact(out_r, egui::Id::unique(("bar-out", layer.id.0)), Sense::drag());
+    crate::a11y::button(&body, &format!("{} {}", layer.name, tr("bar")), true);
+    crate::a11y::button(&lin, &format!("{} {}", layer.name, tr("Trim In")), true);
+    crate::a11y::button(&lout, &format!("{} {}", layer.name, tr("Trim Out")), true);
     app.auto.add(&format!("timeline.layer.{}.bar.in", layer.id.0), in_r, "Trim In");
     app.auto.add(&format!("timeline.layer.{}.bar.out", layer.id.0), out_r, "Trim Out");
     if lin.hovered() || lout.hovered() || lin.dragged() || lout.dragged() {
@@ -4775,7 +4798,8 @@ fn group_name(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc: &RowC
     } else {
         let mut at = pos2(indent + 10.0, cy);
         if missing {
-            let mark = lp.text(at, Align2::LEFT_CENTER, "⚠", Tokens::semibold(12.0), t.warning);
+            let mark = Rect::from_center_size(pos2(at.x + 6.0, cy), vec2(12.0, 12.0));
+            icons::paint(&lp, mark, Icon::Warning, t.warning);
             app.auto.add(&format!("timeline.group.{uid}.missing"), mark, crate::i18n::tr("Effect not installed"));
             at.x = mark.max.x + 4.0;
         }
@@ -4836,7 +4860,9 @@ fn group_mask_mode(ui: &mut egui::Ui, g: &mut Rw, rc: &RowCtx<'_>) {
         }
         let ir = Rect::from_min_size(pos2(mr.max.x + 8.0, cy - 8.0), vec2(16.0, 16.0));
         let label = lp.text(pos2(ir.max.x + 4.0, cy), Align2::LEFT_CENTER, crate::i18n::tr("Inverted"), Tokens::ui(11.0), t.text_dim);
-        if widgets::checkbox_labelled(ui, ir, label, inverted, &t, egui::Id::unique(("minv", uid))).changed() {
+        let inv = widgets::checkbox_labelled(ui, ir, label, inverted, &t, egui::Id::unique(("minv", uid)));
+        crate::a11y::check_box(&inv, crate::i18n::tr("Inverted"), inverted, true);
+        if inv.changed() {
             actions.push(("layer.setMask".into(), json!({"layer": layer.id.0, "mask": uid, "inverted": !inverted})));
         }
     }
@@ -4856,6 +4882,9 @@ fn group_row_click(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc: 
     let group = layer.props.find_group(*uid);
     let movable = !layer.switches.locked && group.is_some_and(PropGroup::is_instance);
     let gr = ui.interact(gr_rect, egui::Id::unique(("grow", uid)), if movable { Sense::click_and_drag() } else { Sense::click() });
+    if !missing {
+        crate::a11y::button(&gr, shown, true);
+    }
     if movable && gr.drag_started_by(egui::PointerButton::Primary) {
         ui.ctx().data_mut(|d| d.insert_temp(group_drag_id(), GroupDrag { comp: cid, owner: gr.id, layer: layer.id, uid: *uid }));
     }
@@ -5031,6 +5060,7 @@ fn expr_controls(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc: &R
     // "=" enable switch and the property pick whip (AE's expression controls).
     let en_r = Rect::from_center_size(pos2(cw.value_x + 10.0, cy), vec2(16.0, 16.0));
     let en = ui.interact(en_r, egui::Id::unique(("expr-en", uid)), Sense::click()).on_hover_text(crate::i18n::tr("Enable Expression"));
+    crate::a11y::toggle_button(&en, crate::i18n::tr("Enable Expression"), ex.enabled);
     lp.rect_stroke(en_r.shrink(1.0), 2.0, Stroke::new(1.0, t.separator), StrokeKind::Inside);
     let expr_col = t.expr_text;
     lp.text(en_r.center(), Align2::CENTER_CENTER, if ex.enabled { "=" } else { "≠" }, Tokens::semibold(13.0), if ex.enabled { expr_col } else { t.text_dim });
@@ -5074,7 +5104,7 @@ fn expr_controls(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc: &R
         && let Err(e) = check(&ex.text)
     {
         let wr = Rect::from_center_size(pos2(cw.value_x + 50.0, cy), vec2(14.0, 14.0));
-        lp.text(wr.center(), Align2::CENTER_CENTER, "⚠", Tokens::ui(12.0), Color32::from_rgb(0xf0, 0xa0, 0x30));
+        icons::paint(&lp, wr, Icon::Warning, t.warning);
         let _ = ui.interact(wr, egui::Id::unique(("expr-err", uid)), Sense::hover()).on_hover_text(e);
     }
 }
@@ -5093,6 +5123,7 @@ fn expr_language_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, r
     // ⓕ: the Expression Language menu inserts at the cursor.
     let lang_r = Rect::from_center_size(pos2(cw.value_x + 70.0, cy), vec2(16.0, 16.0));
     let lang = ui.interact(lang_r, egui::Id::unique(("expr-lang", uid)), Sense::click()).on_hover_text(crate::i18n::tr("Expression Language Menu"));
+    crate::a11y::button(&lang, crate::i18n::tr("Expression Language Menu"), true);
     lp.circle_stroke(lang_r.center(), 6.5, Stroke::new(1.0, if lang.hovered() { t.text } else { t.text_dim }));
     lp.text(lang_r.center(), Align2::CENTER_CENTER, "f", Tokens::semibold(10.0), if lang.hovered() { t.text } else { t.text_dim });
     app.auto.add(&format!("timeline.prop.{uid}.exprLanguage"), lang_r, "Expression Language Menu");
@@ -5257,17 +5288,23 @@ fn prop_key_navigator(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, r
             kc,
             Stroke::new(1.0, t.text_dim),
         ));
-        if ui.interact(prev, egui::Id::unique(("kprev", uid)), Sense::click()).clicked()
+        let rprev = ui.interact(prev, egui::Id::unique(("kprev", uid)), Sense::click());
+        crate::a11y::button(&rprev, tr("Previous keyframe"), true);
+        if rprev.clicked()
             && let Some(k) = prop.keys.iter().rev().find(|k| layer.comp_time(k.time).0 < time.0 - fr.frame_duration().0 / 2)
         {
             ui_actions.push(UiAct::SetTime(layer.comp_time(k.time)));
         }
-        if ui.interact(next, egui::Id::unique(("knext", uid)), Sense::click()).clicked()
+        let rnext = ui.interact(next, egui::Id::unique(("knext", uid)), Sense::click());
+        crate::a11y::button(&rnext, tr("Next keyframe"), true);
+        if rnext.clicked()
             && let Some(k) = prop.keys.iter().find(|k| layer.comp_time(k.time).0 > time.0 + fr.frame_duration().0 / 2)
         {
             ui_actions.push(UiAct::SetTime(layer.comp_time(k.time)));
         }
-        if ui.interact(mid, egui::Id::unique(("kmid", uid)), Sense::click()).clicked() {
+        let rmid = ui.interact(mid, egui::Id::unique(("kmid", uid)), Sense::click());
+        crate::a11y::toggle_button(&rmid, tr("Add or remove keyframe"), at_key);
+        if rmid.clicked() {
             actions.push(("prop.toggleKey".into(), json!({"layer": layer.id.0, "prop": uid})));
         }
         app.auto.add(&format!("timeline.prop.{uid}.addKey"), mid, "Add or remove keyframe");
@@ -5293,6 +5330,7 @@ fn prop_stopwatch(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc: &
     if !prop.static_only {
         let swr = Rect::from_center_size(pos2(indent, cy), vec2(15.0, 15.0));
         let resp = ui.interact(swr, egui::Id::unique(("stopwatch", uid)), Sense::click_and_drag());
+        crate::a11y::toggle_button(&resp, &format!("{} {}", tr("Time-vary stopwatch"), shown_name(prop)), prop.is_animated());
         let col = if prop.is_animated() {
             t.hot_text
         } else if resp.hovered() {
@@ -5346,6 +5384,7 @@ fn prop_name(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &mut Rw, rc: &RowCt
     let (pname, cut) = fit_prop_name(&name_painter, shown, if prop.has_expression() { "  =" } else { "" }, name_right - name_x);
     name_painter.text(pos2(name_x, cy), Align2::LEFT_CENTER, &pname, Tokens::ui(12.0), if prop.has_expression() { t.expr_text } else { t.text });
     let mut name_resp = ui.interact(name_rect, egui::Id::unique(("pname", uid)), Sense::click_and_drag());
+    crate::a11y::button(&name_resp, shown, true);
     if cut {
         name_resp = name_resp.on_hover_text(shown);
     }
@@ -6188,16 +6227,21 @@ fn current_time_indicator(app: &mut EffectcraftApp, g: &Rw) {
     let p = g.tl.p.clone();
     let cx = tm.x(time.seconds());
     if cx >= graph_x0 && cx <= rect.max.x {
-        p.line_segment([pos2(cx, ruler.min.y + 12.0), pos2(cx, rows_rect.max.y)], Stroke::new(1.0, t.cti));
+        // Place the CTI playhead handle in the lower band of the ruler so it never obscures 00:00f.
+        p.line_segment([pos2(cx, ruler.min.y + 14.0), pos2(cx, rows_rect.max.y)], Stroke::new(1.25, t.cti));
         let head = vec![
-            pos2(cx - 6.0, ruler.min.y + 12.0),
-            pos2(cx + 6.0, ruler.min.y + 12.0),
-            pos2(cx + 6.0, ruler.max.y - 8.0),
-            pos2(cx, ruler.max.y - 2.0),
-            pos2(cx - 6.0, ruler.max.y - 8.0),
+            pos2(cx - 5.5, ruler.min.y + 14.0),
+            pos2(cx + 5.5, ruler.min.y + 14.0),
+            pos2(cx + 5.5, ruler.max.y - 7.0),
+            pos2(cx, ruler.max.y - 1.0),
+            pos2(cx - 5.5, ruler.max.y - 7.0),
         ];
         p.add(egui::Shape::convex_polygon(head, t.cti, Stroke::NONE));
-        app.auto.add("timeline.cti", Rect::from_center_size(pos2(cx, ruler.center().y), vec2(12.0, 20.0)), "Current time indicator");
+        app.auto.add(
+            "timeline.cti",
+            Rect::from_min_max(pos2(cx - 6.0, ruler.min.y + 14.0), pos2(cx + 6.0, ruler.max.y)),
+            "Current time indicator",
+        );
     }
 }
 
@@ -6262,6 +6306,7 @@ fn footer_bar(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &Rw) -> Rect {
     app.ui.timeline.scroll_y = widgets::scroll_bar_named(ui, &mut app.auto, label, vtrack, app.ui.timeline.scroll_y, max_scroll, &t);
     let tgl = Rect::from_min_size(pos2(row.min.x + 10.0, row.center().y - 9.0), vec2(150.0, 18.0));
     let tresp = ui.interact(tgl, egui::Id::unique("tl-toggle-modes"), Sense::click());
+    crate::a11y::toggle_button(&tresp, crate::i18n::tr("Toggle Switches / Modes"), app.ui.timeline.show_modes);
     p.text(
         tgl.left_center(),
         Align2::LEFT_CENTER,
@@ -6321,6 +6366,7 @@ fn footer_zoom(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &Rw, row: Rect) {
     ] {
         let r = Rect::from_center_size(pos2(cx, row.center().y), vec2(20.0, 20.0));
         let resp = ui.interact(r, egui::Id::unique(id), Sense::click()).on_hover_text(crate::i18n::tr(tip));
+        crate::a11y::button(&resp, crate::i18n::tr(tip), true);
         icons::paint(&p, Rect::from_center_size(r.center(), vec2(size, size)), icon, if resp.hovered() { t.text } else { t.text_dim });
         app.auto.add(id, r, tip);
         if resp.clicked() {
@@ -6334,6 +6380,7 @@ fn footer_zoom(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &Rw, row: Rect) {
     p.circle_filled(knob, 6.0, t.text);
     // Drag the knob, or click the track to jump there.
     let zresp = ui.interact(zs.expand2(vec2(6.0, 8.0)), egui::Id::unique("tl-zoom"), Sense::click_and_drag());
+    crate::a11y::slider(&zresp, crate::i18n::tr("Timeline zoom"), frac * 100.0, crate::i18n::tr("Zoom timeline in or out"));
     app.auto.add("timeline.zoomSlider", zs, "Zoom");
     if (zresp.dragged() || zresp.clicked())
         && let Some(pt) = zresp.interact_pointer_pos()
@@ -6496,10 +6543,10 @@ fn drop_insert_layers(app: &mut EffectcraftApp, g: &mut Rw, payload: &std::sync:
         let x = tm.x(s.seconds());
         rp.line_segment([pos2(x, rows_rect.min.y), pos2(x, rows_rect.max.y)], Stroke::new(1.0, t.accent));
         // The In point's time in a tag beside the marker.
-        let g = rp.layout_no_wrap(super::timecode(&app.session, &comp, s), Tokens::ui(11.0), Color32::WHITE);
+        let g = rp.layout_no_wrap(super::timecode(&app.session, &comp, s), Tokens::ui(11.0), t.on_accent);
         let tag = Align2::LEFT_BOTTOM.anchor_size(pos2(x + 4.0, line_y - 3.0), g.size());
         rp.rect_filled(tag.expand(2.0), 2.0, t.accent);
-        rp.galley(tag.min, g, Color32::WHITE);
+        rp.galley(tag.min, g, t.on_accent);
     }
     if released {
         let time = json!(start.map(Tick::seconds));

@@ -11,7 +11,7 @@ use effectcraft_project::build::{self, Ids};
 use effectcraft_project::{Comp, ItemId, ItemKind, Layer, LayerSource, Project, PropGroup, Solid};
 use effectcraft_time::{FrameRate, Tick};
 
-pub const MAIN_COMP: &str = "EffectCraft Intro";
+pub const MAIN_COMP: &str = "EffectStrike Intro";
 pub const SHOWCASE_3D: &str = "3D Showcase";
 
 /// Seconds → the nearest frame of the demo's 29.97 fps comps (AE keeps times frame-aligned).
@@ -105,7 +105,7 @@ fn lower_third(p: &mut Project) -> Comp {
             false,
             [-280.0, 0.0],
             [280.0, 0.0],
-            Gradient { colors: vec![(0.0, [0.18, 0.55, 0.92, 1.0]), (1.0, [0.55, 0.32, 0.98, 1.0])], opacities: vec![(0.0, 1.0), (1.0, 1.0)] },
+            Gradient { colors: vec![(0.0, [0.918, 0.345, 0.047, 1.0]), (1.0, [0.976, 0.451, 0.086, 1.0])], opacities: vec![(0.0, 1.0), (1.0, 1.0)] },
         );
         let g = build::shape_group(&mut ids, "Bar", vec![rect, gfill]);
         contents(&mut bar, vec![g]);
@@ -116,8 +116,8 @@ fn lower_third(p: &mut Project) -> Comp {
     let mut title = text_layer(
         p,
         &c,
-        "Built with EffectCraft",
-        TextDoc { text: "Built with EffectCraft".into(), size: 40.0, style: "SemiBold".into(), justify: Justify::Center, ..Default::default() },
+        "Built with EffectStrike",
+        TextDoc { text: "Built with EffectStrike".into(), size: 40.0, style: "SemiBold".into(), justify: Justify::Center, ..Default::default() },
         [440.0, 914.0],
     );
     anim(&mut title, "transform/opacity", keys(&[(0.4, Value::Scalar(0.0)), (0.9, Value::Scalar(100.0))]));
@@ -278,7 +278,7 @@ fn showcase_3d(p: &mut Project, solids: ItemId) -> Comp {
 pub fn demo_project() -> Project {
     let mut p = Project::default();
     let mut comp = Comp::new(1920, 1080, FrameRate::FPS_29_97, t(10.0));
-    comp.background = [0.03, 0.035, 0.07];
+    comp.background = [0.02, 0.02, 0.02];
     let solids = p.add_item("Solids", Label::Yellow, None, ItemKind::Folder);
     let precomps = p.add_item("Precomps", Label::Yellow, None, ItemKind::Folder);
     let (cw, ch) = (1920.0, 1080.0);
@@ -297,8 +297,8 @@ pub fn demo_project() -> Project {
         &[
             ("start", Value::Vec2([960.0, 470.0])),
             ("end", Value::Vec2([960.0, 1500.0])),
-            ("startColor", Value::Color(hex("#26306E"))),
-            ("endColor", Value::Color(hex("#05060D"))),
+            ("startColor", Value::Color(hex("#2A160B"))),
+            ("endColor", Value::Color(hex("#060606"))),
             ("shape", Value::Enum(1)),
         ],
     );
@@ -316,11 +316,11 @@ pub fn demo_project() -> Project {
     {
         let mut ids = Ids(&mut next);
         let e1 = build::shape_ellipse(&mut ids, [720.0, 720.0], [0.0, 0.0]);
-        let s1 = build::shape_stroke(&mut ids, hex("#3D8FF5"), 4.0);
+        let s1 = build::shape_stroke(&mut ids, hex("#F97316"), 4.0);
         let tr1 = build::shape_trim(&mut ids, 0.0, 0.0, 0.0);
         let g1 = build::shape_group(&mut ids, "Inner Ring", vec![e1, tr1, s1]);
         let e2 = build::shape_ellipse(&mut ids, [860.0, 860.0], [0.0, 0.0]);
-        let mut s2 = build::shape_stroke(&mut ids, hex("#8E6BFF"), 2.0);
+        let mut s2 = build::shape_stroke(&mut ids, hex("#FB923C"), 2.0);
         if let Some(d) = s2.sub_mut("dashes") {
             if let Some(x) = d.get_mut("dash") {
                 x.value = Value::Scalar(18.0);
@@ -349,7 +349,7 @@ pub fn demo_project() -> Project {
     {
         let mut ids = Ids(&mut next);
         let r = build::shape_rect(&mut ids, [6.0, 36.0], [0.0, -470.0], 3.0);
-        let f = build::shape_fill(&mut ids, hex("#E8EEFF"));
+        let f = build::shape_fill(&mut ids, hex("#FFF3E8"));
         let mut rep = build::shape_repeater(&mut ids, 60.0, [0.0, 0.0]);
         if let Some(tr) = rep.sub_mut("transform") {
             if let Some(x) = tr.get_mut("rotation") {
@@ -380,7 +380,7 @@ pub fn demo_project() -> Project {
             [-320.0, 0.0],
             [320.0, 0.0],
             Gradient {
-                colors: vec![(0.0, [0.24, 0.56, 0.96, 1.0]), (1.0, [0.56, 0.42, 1.0, 1.0])],
+                colors: vec![(0.0, [0.976, 0.451, 0.086, 1.0]), (1.0, [0.984, 0.573, 0.235, 1.0])],
                 opacities: vec![(0.0, 0.0), (0.2, 1.0), (0.8, 1.0), (1.0, 0.0)],
             },
         );
@@ -395,8 +395,8 @@ pub fn demo_project() -> Project {
     let mut title = text_layer(
         &mut p,
         &comp,
-        "EFFECTCRAFT",
-        TextDoc { text: "EFFECTCRAFT".into(), size: 148.0, style: "Bold".into(), tracking: 120.0, justify: Justify::Center, ..Default::default() },
+        "EFFECTSTRIKE",
+        TextDoc { text: "EFFECTSTRIKE".into(), size: 148.0, style: "Bold".into(), tracking: 120.0, justify: Justify::Center, ..Default::default() },
         [960.0, 560.0],
     );
     let mut next = p.next_id;
@@ -445,7 +445,7 @@ pub fn demo_project() -> Project {
             size: 30.0,
             style: "Medium".into(),
             tracking: 260.0,
-            fill: [0.68, 0.75, 1.0, 1.0],
+            fill: [0.80, 0.80, 0.80, 1.0],
             justify: Justify::Center,
             ..Default::default()
         },

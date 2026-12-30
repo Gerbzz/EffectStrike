@@ -302,7 +302,7 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                         acts.push(Act::Cancel);
                     }
                     let can_import = !d.selected.is_empty() || !d.file_name.trim().is_empty();
-                    let label = egui::RichText::new(tr("Import")).color(egui::Color32::WHITE);
+                    let label = egui::RichText::new(tr("Import")).color(t.on_accent);
                     let import = ui.add_enabled(can_import, egui::Button::new(label).fill(t.accent));
                     regs.push(("importDialog.import".into(), import.rect, "Import".into()));
                     if import.clicked() {
@@ -395,8 +395,9 @@ pub fn show(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                         for (i, node) in nodes.iter().enumerate() {
                             ui.horizontal(|ui| {
                                 ui.add_space(node.depth as f32 * 14.0);
-                                let arrow = ui.add(egui::Button::new(if node.open { "▾" } else { "▸" }).frame(false).small());
-                                let arrow = arrow.on_hover_text(tr(if node.open { "Collapse" } else { "Expand" }));
+                                let (tw_rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                                let arrow = crate::widgets::twirl(ui, tw_rect, node.open, egui::Id::unique(("import-twirl", &node.path)), &t)
+                                    .on_hover_text(tr(if node.open { "Collapse" } else { "Expand" }));
                                 if arrow.clicked() {
                                     acts.push(Act::Toggle(node.path.clone()));
                                 }

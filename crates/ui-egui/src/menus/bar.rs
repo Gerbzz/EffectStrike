@@ -318,5 +318,12 @@ fn menu_entry(app: &EffectcraftApp, ui: &mut egui::Ui, e: &MenuEntry) -> egui::R
     if let Some(s) = shortcut {
         b = b.shortcut_text(shortcut_text(&s));
     }
-    ui.add_enabled(enabled, b)
+    let resp = ui.add_enabled(enabled, b);
+    if !enabled
+        && app.ui.focused == crate::dock::PanelKind::Project
+        && matches!(e.command.as_str(), "edit.copyWithPropertyLinks" | "edit.copyWithRelativePropertyLinks" | "edit.copyExpressionOnly")
+    {
+        return resp.on_disabled_hover_text(crate::i18n::tr("Select a layer or property in the Timeline to use this command."));
+    }
+    resp
 }

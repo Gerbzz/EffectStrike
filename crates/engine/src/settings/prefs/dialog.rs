@@ -102,8 +102,7 @@ pub fn pages() -> Vec<Page> {
                 s("general.syncTimeRelatedItems", "Synchronize Time of All Related Items", B, true),
                 s("general.expressionPickWhipCompact", "Expression Pick Whip Writes Compact English", B, true),
                 s("general.createSplitLayersAbove", "Create Split Layers Above Original Layer", B, true),
-                s("general.useSystemColorPicker", "Use System Color Picker", B, false),
-                Note("EffectStrike always uses its own colour picker (the same on every platform and the web)."),
+                Note("EffectStrike uses its built-in colour picker consistently across every platform."),
             ],
         },
         Page {
@@ -166,8 +165,7 @@ pub fn pages() -> Vec<Page> {
                 s("composition.moveEntireMotionPath", "Move Entire Motion Path When Dragging", B, true),
                 Section("Display"),
                 s("composition.showRenderingProgress", "Show Rendering Progress in Info Panel and Flowchart", B, true),
-                s("composition.hardwareAcceleratePanels", "Hardware Accelerate Composition, Layer and Footage Panels", B, false),
-                Note("Panels are always drawn by the GPU (wgpu)."),
+                Note("Composition, Layer, and Footage panels are always GPU-accelerated with wgpu."),
             ],
         },
         Page {
@@ -363,7 +361,6 @@ pub fn pages() -> Vec<Page> {
                 Section("Application Scripting"),
                 s("scripting.allowScriptsWriteFiles", "Allow Scripts to Write Files and Access Network", B, true),
                 s("scripting.warnExecutingFiles", "Warn User When Executing Files", B, true),
-                s("scripting.enableJsDebugger", "Enable JavaScript Debugger", B, false),
                 Section("Expressions Editor"),
                 s("scripting.editorFontSize", "Font Size", Kind::Int(8, 40, "pt"), true),
                 s("scripting.syntaxHighlighting", "Syntax Highlighting", B, true),

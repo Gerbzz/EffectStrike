@@ -46,7 +46,9 @@ fn checkbox(app: &mut EffectcraftApp, ui: &mut egui::Ui, at: egui::Pos2, auto: &
     let t = app.tokens;
     let r = Rect::from_min_size(at, vec2(16.0, 16.0));
     let label = ui.painter().text(pos2(r.max.x + 6.0, r.center().y), Align2::LEFT_CENTER, text, Tokens::ui(12.0), t.text);
-    let clicked = widgets::checkbox_labelled(ui, r, label, on, &t, egui::Id::unique(("animtool-cb", auto))).changed();
+    let resp = widgets::checkbox_labelled(ui, r, label, on, &t, egui::Id::unique(("animtool-cb", auto)));
+    let clicked = resp.changed();
+    crate::a11y::check_box(&resp, text, on != clicked, true);
     app.auto.add(auto, r, text);
     if clicked { !on } else { on }
 }

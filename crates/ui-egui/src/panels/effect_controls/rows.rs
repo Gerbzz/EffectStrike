@@ -21,6 +21,16 @@ fn key_navigator(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter,
     for (what, dx) in [("prev", -44.0), ("key", -32.0), ("next", -20.0)] {
         let cr = Rect::from_center_size(pos2(r.max.x + dx, cy), vec2(12.0, 16.0));
         let resp = ui.interact(cr, egui::Id::unique(("ec-nav", uid, what)), Sense::click());
+        let nav_label = match what {
+            "prev" => format!("{} {}", crate::i18n::tr("Previous keyframe"), prop.name),
+            "next" => format!("{} {}", crate::i18n::tr("Next keyframe"), prop.name),
+            _ => format!("{} {}", crate::i18n::tr("Add or remove keyframe"), prop.name),
+        };
+        if what == "key" {
+            crate::a11y::toggle_button(&resp, &nav_label, on_key);
+        } else {
+            crate::a11y::button(&resp, &nav_label, true);
+        }
         let col = if resp.hovered() { t.text } else { t.text_dim };
         match what {
             "prev" => triangle(p, cr.center(), true, col),
@@ -173,6 +183,7 @@ fn prop_row(
     let swr = Rect::from_center_size(pos2(r.min.x + indent, cy), vec2(14.0, 14.0));
     if !prop.static_only && !matches!(prop.ui, ParamUi::Hidden) {
         let resp = ui.interact(swr, egui::Id::unique(("ec-sw", uid)), Sense::click());
+        crate::a11y::toggle_button(&resp, &format!("{} {}", crate::i18n::tr("Time-vary stopwatch"), prop.name), prop.is_animated());
         icons::paint(
             p,
             swr,
@@ -230,6 +241,7 @@ fn prop_row(
     app.auto.add(&format!("effectControls.prop.{uid}.name"), name_clip, &prop.name);
     p.with_clip_rect(name_clip.intersect(p.clip_rect())).text(pos2(swr.max.x + 6.0, cy), Align2::LEFT_CENTER, &prop.name, Tokens::ui(12.0), t.text);
     let name_response = ui.interact(name_clip, egui::Id::unique(("ec-prop-name", uid)), Sense::click());
+    crate::a11y::button(&name_response, &prop.name, true);
     if name_response.double_clicked() {
         reveal_in_timeline(app, ui.ctx(), layer.id.0, uid);
     }
@@ -419,9 +431,10 @@ fn value_toggle(app: &mut EffectcraftApp, ui: &mut egui::Ui, cx: &PropCx, value:
     let Value::Bool(b) = value else {
         return;
     };
-    let PropCx { t, uid, cy, vx, p, prop, .. } = *cx;
+    let PropCx { t, uid, cy, vx, r, p, prop, .. } = *cx;
     let cr = Rect::from_min_size(pos2(vx, cy - 8.0), vec2(16.0, 16.0));
-    let label = p.text(pos2(cr.max.x + 6.0, cy), Align2::LEFT_CENTER, &prop.name, Tokens::ui(12.0), t.text_dim);
+    let max_w = (r.max.x - (cr.max.x + 6.0) - 8.0).max(16.0);
+    let label = widgets::text_fit(p, pos2(cr.max.x + 6.0, cy), Align2::LEFT_CENTER, &prop.name, Tokens::ui(12.0), max_w, t.text_dim);
     let resp = widgets::checkbox_labelled(ui, cr, label, *b, &t, egui::Id::unique(("ec-b", uid)));
     widgets::checkbox_semantics(&resp, &prop.name, *b != resp.changed());
     if resp.changed() {

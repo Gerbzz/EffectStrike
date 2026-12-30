@@ -1,5 +1,4 @@
-//! The Tools bar: home, the tool slots, tool options, snapping, workspaces and the community
-//! buttons.
+//! The Tools bar: home, the tool slots, tool options, snapping, workspaces and EffectStrike links.
 
 use crate::i18n::{tr, tr_args};
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
@@ -18,8 +17,8 @@ use effectcraft_engine::viewer as vw;
 
 /// Draws the Tools bar into `rect`: brand (About), Home, the tool slots with their fly-out
 /// menus and press-and-hold picks, options for the active tool (shape paint, puppet, roto),
-/// Snapping, then Discord, GitHub, website, appearance and workspace controls. Clicks apply
-/// tool, dialog, theme and workspace changes to `app` or run their commands.
+/// Snapping, then GitHub, website, appearance and workspace controls. While the Home screen is
+/// active, canvas editing tools and snapping are hidden so no inactive tool mutates hidden state.
 pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let p = ui.painter().clone();
@@ -43,9 +42,13 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
             let start = ui.max_rect().min;
             let cy = bar.center().y;
             let x = brand_and_home(app, ui, &p, start.x, cy);
-            let x = tool_slots(app, ui, &p, x, cy);
-            let x = tool_options_bar(app, ui, &p, x + 10.0, cy);
-            let x = snapping_toggle(app, ui, &p, x, cy);
+            let x = if app.ui.start_screen {
+                x
+            } else {
+                let x = tool_slots(app, ui, &p, x, cy);
+                let x = tool_options_bar(app, ui, &p, x + 10.0, cy);
+                snapping_toggle(app, ui, &p, x, cy)
+            };
             let end = right_side(app, ui, &p, start.x + bar.width() - 10.0, x + 8.0, cy);
             // Expose only the clickable part of a scrolled tool to ui.inspect and ui.click.
             // A fly-out menu has its own clip rectangle outside the bar.
@@ -83,11 +86,12 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
 fn brand_and_home(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, mut x: f32, cy: f32) -> f32 {
     let t = app.tokens;
     let brand = Rect::from_min_size(pos2(x, cy - 12.0), vec2(24.0, 24.0));
-    paint_logo(p, brand);
+    paint_app_icon(p, brand);
     let bresp = ui.interact(brand, egui::Id::unique("brand"), Sense::click());
-    app.auto.add_response("header.about", &bresp, "About EffectCraft");
+    crate::a11y::button(&bresp, tr("About EffectStrike"), ui.is_enabled());
+    app.auto.add_response("header.about", &bresp, "About EffectStrike");
     widgets::focus_outline(ui, &bresp, &t);
-    if bresp.on_hover_text(tr("About EffectCraft")).clicked() {
+    if bresp.on_hover_text(tr("About EffectStrike")).clicked() {
         app.dialog = Some(Dialog::About);
     }
     x += 32.0;
@@ -99,8 +103,11 @@ fn brand_and_home(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter
         app.ui.start_screen = !app.ui.start_screen;
     }
     x += 30.0;
-    p.line_segment([pos2(x, cy - 10.0), pos2(x, cy + 10.0)], Stroke::new(1.0, t.separator));
-    x + 6.0
+    if !app.ui.start_screen {
+        p.line_segment([pos2(x, cy - 10.0), pos2(x, cy + 10.0)], Stroke::new(1.0, t.separator));
+        x += 6.0;
+    }
+    x
 }
 
 /// The tool slots (with group separators after camera tools and pan-behind); returns the x after them.
@@ -134,7 +141,7 @@ fn tool_slot(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, si:
         // Flyout corner triangle.
         p.add(egui::Shape::convex_polygon(
             vec![pos2(r.max.x - 2.0, r.max.y - 6.0), pos2(r.max.x - 2.0, r.max.y - 2.0), pos2(r.max.x - 6.0, r.max.y - 2.0)],
-            if active { Color32::WHITE } else { t.text_dim },
+            if active { t.on_accent } else { t.text_dim },
             Stroke::NONE,
         ));
     }
@@ -317,23 +324,15 @@ fn snapping_toggle(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painte
     options.right()
 }
 
-/// Keep Discord next to Snapping when the full group would overlap. The other
-/// buttons continue to the right in the same scrollable row.
+/// Right-side toolbar controls: workspaces, appearance toggle, and EffectStrike links.
+/// When the toolbar is narrow, the controls continue right of Snapping in the same scrollable row.
 fn right_side(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, right: f32, left: f32, cy: f32) -> f32 {
     let t = app.tokens;
-    let label = p.layout_no_wrap(tr("Discord").to_string(), Tokens::semibold(12.0), Color32::WHITE);
-    let pill_width = 42.0 + label.size().x;
     // GitHub, website, appearance, separator and workspace menu.
     let controls = 3.0 * 30.0 + 20.0 + 20.0;
-    let compact = right - left < controls + 6.0 + pill_width;
-    let (discord, end) = if compact {
-        let icon = Rect::from_min_size(pos2(left, cy - 13.0), vec2(30.0, 26.0));
-        (icon, icon.right() + 6.0 + controls)
-    } else {
-        (Rect::from_min_size(pos2(right - pill_width, cy - 13.0), vec2(pill_width, 26.0)), right)
-    };
-    discord_button(app, ui, p, discord, (!compact).then_some(label));
-    let rx = community_links(app, ui, if compact { end } else { discord.left() - 6.0 }, cy);
+    let compact = right - left < controls;
+    let end = if compact { left + controls } else { right };
+    let rx = community_links(app, ui, end, cy);
     let mut rx = appearance_button(app, ui, rx, cy);
     rx -= 10.0;
     p.line_segment([pos2(rx, cy - 10.0), pos2(rx, cy + 10.0)], Stroke::new(1.0, t.separator));
@@ -345,28 +344,10 @@ fn right_side(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, ri
     end
 }
 
-fn discord_button(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, discord: Rect, label: Option<std::sync::Arc<egui::Galley>>) {
-    let cy = discord.center().y;
-    let dresp = ui.interact(discord, egui::Id::unique("hdr-discord"), Sense::click());
-    let dc = Color32::from_rgb(0x58, 0x65, 0xf2);
-    p.rect_filled(discord, 13.0, if dresp.hovered() { dc.gamma_multiply(1.2) } else { dc });
-    let center = if label.is_some() { pos2(discord.min.x + 17.0, cy) } else { discord.center() };
-    icons::paint(p, Rect::from_center_size(center, vec2(14.0, 14.0)), Icon::Chat, Color32::WHITE);
-    if let Some(label) = label {
-        p.galley(pos2(discord.min.x + 30.0, cy - label.size().y / 2.0), label, Color32::WHITE);
-    }
-    crate::a11y::button(&dresp, tr("Discord"), ui.is_enabled());
-    widgets::focus_outline(ui, &dresp, &app.tokens);
-    app.auto.add_response("header.discord", &dresp, "Join the ArtCraft Discord");
-    if dresp.on_hover_text(tr("Join the ArtCraft community on Discord")).clicked() {
-        let _ = app.session.execute("help.discord", json!({}));
-    }
-}
-
 fn community_links(app: &mut EffectcraftApp, ui: &mut egui::Ui, mut rx: f32, cy: f32) -> f32 {
     let t = app.tokens;
     for (id, icon, tip, cmd) in
-        [("hdr-github", Icon::Code, "EffectStrike on GitHub", "help.github"), ("hdr-web", Icon::Globe, "Original EffectCraft project", "help.website")]
+        [("hdr-github", Icon::Code, "EffectStrike on GitHub", "help.github"), ("hdr-web", Icon::Globe, "EffectStrike Project Page", "help.appPage")]
     {
         let r = Rect::from_min_max(pos2(rx - 26.0, cy - 13.0), pos2(rx, cy + 13.0));
         if widgets::icon_button(ui, r, icon, false, &t, egui::Id::unique(id)).on_hover_text(tip).clicked() {
@@ -425,12 +406,15 @@ fn appearance_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui) {
     }
 }
 
-/// The » button with the menu of all workspaces; returns the new `rx`.
+/// The overflow button with the menu of all workspaces; returns the new `rx`.
 fn workspace_menu(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, rx: f32, cy: f32) -> f32 {
     let t = app.tokens;
-    let more = Rect::from_min_max(pos2(rx - 20.0, cy - 11.0), pos2(rx, cy + 11.0));
+    let more = Rect::from_min_max(pos2(rx - 22.0, cy - 11.0), pos2(rx, cy + 11.0));
     let mresp = ui.interact(more, egui::Id::unique("ws-more"), Sense::click());
-    p.text(more.center(), Align2::CENTER_CENTER, "»", Tokens::ui(15.0), if mresp.hovered() { t.text } else { t.text_dim });
+    if mresp.hovered() {
+        p.rect_filled(more, t.radius_sm, t.hover);
+    }
+    icons::paint(p, Rect::from_center_size(more.center(), vec2(13.0, 13.0)), Icon::ChevronsRight, if mresp.hovered() { t.icon_active } else { t.text_dim });
     crate::a11y::button(&mresp, tr("Workspaces"), ui.is_enabled());
     widgets::focus_outline(ui, &mresp, &t);
     app.auto.add_response("header.workspaces", &mresp, "Workspaces");
@@ -464,7 +448,7 @@ fn workspace_tabs(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter
         if r.min.x < left {
             break;
         }
-        let active = app.ui.workspace == name;
+        let active = if app.ui.start_screen { name == "Learn" && app.ui.home_learn } else { app.ui.workspace == name };
         let resp = ui.interact(r, egui::Id::unique(("ws", name)), Sense::click());
         let col = if active {
             t.hot_text
@@ -477,6 +461,8 @@ fn workspace_tabs(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter
         if active {
             p.line_segment([pos2(r.min.x + 8.0, r.max.y - 3.0), pos2(r.max.x - 8.0, r.max.y - 3.0)], Stroke::new(2.0, t.hot_text));
         }
+        crate::a11y::choice_button(&resp, crate::i18n::command_label("window.workspace", name), tr("Workspace"), active);
+        widgets::focus_outline(ui, &resp, &t);
         app.auto.add(&format!("header.workspace.{name}"), r, name);
         if resp.clicked() {
             app.set_workspace(name);
@@ -958,26 +944,73 @@ fn run_workspace_command(app: &mut EffectcraftApp, ui: &egui::Ui, id: &str) {
     }
 }
 
-/// Approved PWDS publisher mark (used unmodified, see `assets/branding/LICENSE-brand.txt`).
+/// Approved PWDS publisher mark (used unmodified on disk, see `assets/branding/LICENSE-brand.txt`).
 static PWDS_MARK: &[u8] = include_bytes!("../../../assets/branding/PWDS-logo.png");
+/// Approved EffectStrike product emblem (square transparent PNG).
+static EFFECTSTRIKE_ICON: &[u8] = include_bytes!("../../../assets/branding/EffectStrike-logo.png");
 
-/// Paint the approved PWDS company mark in `r` (decoded once into a mipmapped texture).
-/// The caller supplies a light plaque. Nothing is drawn if it can't be decoded.
-pub fn paint_logo(p: &egui::Painter, r: Rect) {
+/// Paint the square EffectStrike application emblem in `r` (decoded once into a mipmapped texture).
+pub fn paint_app_icon(p: &egui::Painter, r: Rect) {
     let ctx = p.ctx();
-    let id = egui::Id::unique("pwds-mark");
+    let id = egui::Id::unique("effectstrike-app-icon");
     let tex = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(id)).unwrap_or_else(|| {
-        let tex = image::load_from_memory_with_format(PWDS_MARK, image::ImageFormat::Png).ok().map(|img| {
+        let tex = image::load_from_memory_with_format(EFFECTSTRIKE_ICON, image::ImageFormat::Png).ok().map(|img| {
             let img = img.to_rgba8();
             let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
-            ctx.load_texture("pwds-mark", ci, egui::TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear)))
+            ctx.load_texture("effectstrike-app-icon", ci, egui::TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear)))
         });
         ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
         tex
     });
     if let Some(t) = tex {
-        p.image(t.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+        let s = r.width().min(r.height());
+        let dst = Rect::from_center_size(r.center(), vec2(s, s));
+        p.image(t.id(), dst, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
     }
+}
+
+/// Paint the approved PWDS company mark in `r`, adapting its ink tone to dark or light canvas
+/// without requiring a contrasting white sticker card. Preserves exact 300:129 aspect ratio.
+pub fn paint_pwds_mark(p: &egui::Painter, r: Rect, light_bg: bool) {
+    let ctx = p.ctx();
+    let id = egui::Id::unique(("pwds-mark-v2", light_bg));
+    let tex = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(id)).unwrap_or_else(|| {
+        let tex = image::load_from_memory_with_format(PWDS_MARK, image::ImageFormat::Png).ok().map(|img| {
+            let mut img = img.to_rgba8();
+            if !light_bg {
+                // Dark canvas: invert dark mark ink into crisp pure neutral white while keeping alpha.
+                for px in img.pixels_mut() {
+                    if px[3] > 0 {
+                        let v = ((255 - px[0]) as f32 * 0.96) as u8;
+                        px[0] = v;
+                        px[1] = v;
+                        px[2] = v;
+                    }
+                }
+            }
+            let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
+            ctx.load_texture(
+                if light_bg { "pwds-mark-light" } else { "pwds-mark-dark" },
+                ci,
+                egui::TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear)),
+            )
+        });
+        ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
+        tex
+    });
+    if let Some(t) = tex {
+        let sz = t.size_vec2();
+        let aspect = if sz.y > 0.0 { sz.x / sz.y } else { 300.0 / 129.0 };
+        let w = r.width().min(r.height() * aspect);
+        let h = w / aspect;
+        let dst = Rect::from_center_size(r.center(), vec2(w, h));
+        p.image(t.id(), dst, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+    }
+}
+
+/// Paint the approved PWDS company mark in `r` (light-background ink; retained for callers).
+pub fn paint_logo(p: &egui::Painter, r: Rect) {
+    paint_pwds_mark(p, r, true);
 }
 
 #[cfg(test)]
@@ -996,7 +1029,7 @@ mod tests {
     }
 
     #[test]
-    fn narrow_toolbar_keeps_snapping_and_discord_separate() {
+    fn narrow_toolbar_keeps_snapping_and_controls_separate() {
         let mut app = EffectcraftApp::new(effectcraft_engine::Session::default());
         app.integrated_titlebar = false;
         let ctx = egui::Context::default();
@@ -1013,10 +1046,11 @@ mod tests {
             let [x, y, w, h] = app.auto.find(id).unwrap().rect;
             Rect::from_min_size(pos2(x, y), vec2(w, h))
         };
+        assert!(app.auto.find("header.discord").is_none(), "upstream ArtCraft Discord pill must not render");
         let options = bounds("header.snappingOptions");
-        let discord = bounds("header.discord");
-        assert!(bar.contains_rect(discord) && bar.contains_rect(options));
-        assert!(options.right() < discord.left());
+        let workspaces = bounds("header.workspaces");
+        assert!(bar.contains_rect(options) && bar.contains_rect(workspaces));
+        assert!(options.right() < workspaces.left());
         assert!(app.auto.find("header.github").is_none());
         let wheel = egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,

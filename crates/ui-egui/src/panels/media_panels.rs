@@ -67,6 +67,7 @@ fn places_column(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter,
     for (i, (name, path)) in places.iter().enumerate() {
         let r = Rect::from_min_size(pos2(side.min.x, fy), vec2(side.width(), 20.0));
         let resp = ui.interact(r, egui::Id::unique(("mb-fav", i)), Sense::click());
+        crate::a11y::list_item(&resp, name, path == dir, i + 1, places.len());
         if path == dir {
             p.rect_filled(r, 0.0, t.row_selected);
         } else if resp.hovered() {
@@ -114,16 +115,33 @@ pub fn media_browser(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     // Toolbar: up, home, path, favourite, importable only.
     let y = rect.min.y + 6.0;
     let mut x = rect.min.x + 8.0;
-    if kit::button(app, ui, Rect::from_min_size(pos2(x, y), vec2(30.0, 20.0)), "mediaBrowser.up", "↑", false) {
+    let up_r = Rect::from_min_size(pos2(x, y), vec2(26.0, 20.0));
+    let up_resp = widgets::icon_button(ui, up_r, crate::icons::Icon::ArrowUp, false, &t, egui::Id::unique("mb-up")).on_hover_text(tr("Up one folder"));
+    crate::a11y::button(&up_resp, tr("Up one folder"), true);
+    app.auto.add("mediaBrowser.up", up_r, "Up");
+    if up_resp.clicked() {
         kit::exec(app, "mediaBrowser.go", json!({"path": ".."}));
     }
-    x += 34.0;
+    x += 30.0;
     if kit::button(app, ui, Rect::from_min_size(pos2(x, y), vec2(48.0, 20.0)), "mediaBrowser.home", "Home", false) {
         kit::exec(app, "mediaBrowser.go", json!({}));
     }
     x += 54.0;
     let fav = st.favorites.contains(&dir);
-    if kit::button(app, ui, Rect::from_min_size(pos2(x, y), vec2(24.0, 20.0)), "mediaBrowser.favorite", if fav { "★" } else { "☆" }, false) {
+    let fav_r = Rect::from_min_size(pos2(x, y), vec2(24.0, 20.0));
+    let fav_tip = tr(if fav { "Remove from Favorites" } else { "Add to Favorites" });
+    let fav_resp = widgets::icon_button(
+        ui,
+        fav_r,
+        if fav { crate::icons::Icon::StarFilled } else { crate::icons::Icon::Star },
+        fav,
+        &t,
+        egui::Id::unique("mb-fav-toggle"),
+    )
+    .on_hover_text(fav_tip);
+    crate::a11y::toggle_button(&fav_resp, fav_tip, fav);
+    app.auto.add("mediaBrowser.favorite", fav_r, if fav { "Remove favorite" } else { "Add favorite" });
+    if fav_resp.clicked() {
         kit::exec(app, if fav { "mediaBrowser.removeFavorite" } else { "mediaBrowser.addFavorite" }, json!({"path": dir}));
     }
     x += 30.0;
@@ -188,10 +206,11 @@ pub fn media_browser(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
             continue;
         }
         let resp = ui.interact(r.intersect(list), egui::Id::unique(("mb-entry", &e.path)), Sense::click_and_drag());
+        crate::a11y::list_item(&resp, &e.name, false, i + 1, entries.len());
         app.auto.add(&format!("mediaBrowser.entry.{}", e.name), r, &e.name);
         lp.rect_filled(r, 4.0, if resp.hovered() { t.hover } else { t.row });
         let thumb = Rect::from_min_max(r.min + vec2(6.0, 6.0), pos2(r.max.x - 6.0, r.max.y - 26.0));
-        lp.rect_filled(thumb, 3.0, Color32::from_rgb(0x18, 0x18, 0x18));
+        lp.rect_filled(thumb, 3.0, t.field_bg);
         let kind = if e.is_dir { "Folder" } else { e.kind.unwrap_or("File") };
         match (e.is_dir, e.kind) {
             (false, Some("image" | "video")) => match thumbnail(app, &ctx, &e.path, &mut budget, 128) {
@@ -209,7 +228,11 @@ pub fn media_browser(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
                 }
             },
             _ => {
-                lp.text(thumb.center(), Align2::CENTER_CENTER, if e.is_dir { "▣" } else { kind }, Tokens::ui(if e.is_dir { 28.0 } else { 11.0 }), t.text_faint);
+                if e.is_dir {
+                    crate::icons::paint(&lp, Rect::from_center_size(thumb.center(), vec2(28.0, 28.0)), crate::icons::Icon::Folder, t.text_dim);
+                } else {
+                    lp.text(thumb.center(), Align2::CENTER_CENTER, kind, Tokens::ui(11.0), t.text_faint);
+                }
             }
         }
         let name = if e.name.chars().count() > 20 { format!("{}…", e.name.chars().take(19).collect::<String>()) } else { e.name.clone() };
@@ -283,6 +306,7 @@ fn comment_field(ui: &mut egui::Ui, r: Rect, id: &str, text: &str) -> (Option<St
     let mut buf: String = ui.data(|d| d.get_temp(key)).unwrap_or_else(|| text.to_string());
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r));
     let resp = child.add(egui::TextEdit::multiline(&mut buf).desired_width(r.width()).desired_rows(2).hint_text(tr("Add a comment")));
+    crate::a11y::text_input(&resp, tr("Comment"), &buf);
     if resp.has_focus() || resp.changed() {
         ui.data_mut(|d| d.insert_temp(key, buf.clone()));
     } else {

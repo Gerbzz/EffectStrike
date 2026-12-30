@@ -31,42 +31,49 @@ use egui_kittest::kittest::NodeT;
 use serde_json::json;
 
 /// Groups that must be clean. A group is the first part of a scenario name (before the `:`).
-const FIXED: &[&str] = &["EffectsPresets", "Settings", "RenderQueue", "Project", "Info", "Flowchart", "ScriptConsole", "CameraTracker"];
+const FIXED: &[&str] = &[
+    "EffectsPresets",
+    "Settings",
+    "RenderQueue",
+    "Project",
+    "Info",
+    "Flowchart",
+    "ScriptConsole",
+    "CameraTracker",
+    "EffectControls",
+    "Composition",
+    "Layer",
+    "Timeline",
+    "Audio",
+    "Preview",
+    "Properties",
+    "Character",
+    "Paragraph",
+    "Align",
+    "Tracker",
+    "Wiggler",
+    "Smoother",
+    "MotionSketch",
+    "Paint",
+    "Brushes",
+    "History",
+    "MaskInterpolation",
+    "EssentialGraphics",
+    "LumetriScopes",
+    "MediaBrowser",
+    "Metadata",
+    "ContentAwareFill",
+    "CreateNullsFromPaths",
+];
 
 /// Panels audited in a scenario of their own (a fresh window, the panel maximized, so it has its
 /// full size; in the shared loop below each panel opened squeezes the next one). The loop still
 /// opens them, so the layout the other panels are measured in does not change.
 const DEDICATED: &[PanelKind] = &[PanelKind::Info, PanelKind::Flowchart, PanelKind::ScriptConsole];
 
-/// (scenario, findings, of them unnamed controls) per not-yet-fixed scenario, as measured in the
-/// shared docking layout (Effect Controls with one Gaussian Blur on the layer, every other panel
-/// as it opens). A ratchet: a number may only go down, never up (a lower count does not fail);
-/// when a pass over a panel lowers it, lower its entry in the same change, and remove the entry (and add the panel to `FIXED`)
-/// when it reaches zero. A scenario that is not listed is held to zero.
-const BASELINE: &[(&str, usize, usize)] = &[
-    ("EffectControls:default", 28, 14),
-    ("Composition:default", 4, 2),
-    ("Layer:default", 2, 1),
-    ("Timeline:default", 72, 25),
-    ("Audio:default", 4, 2),
-    ("Properties:default", 31, 15),
-    ("Character:default", 46, 22),
-    ("Paragraph:default", 26, 13),
-    ("Align:default", 12, 0),
-    ("Tracker:default", 11, 3),
-    ("Wiggler:default", 4, 2),
-    ("Smoother:default", 2, 1),
-    ("MotionSketch:default", 8, 4),
-    ("Paint:default", 38, 18),
-    ("Brushes:default", 34, 6),
-    ("History:default", 10, 5),
-    ("MaskInterpolation:default", 16, 8),
-    ("EssentialGraphics:default", 1, 1),
-    ("LumetriScopes:default", 2, 1),
-    ("MediaBrowser:default", 20, 10),
-    ("Metadata:default", 2, 2),
-    ("ContentAwareFill:default", 2, 1),
-];
+/// All audited panels have been driven to 0 findings and promoted to `FIXED`.
+/// Any scenario not listed here is held to `(0, 0)`.
+const BASELINE: &[(&str, usize, usize)] = &[];
 
 /// How many controls (and, in the panels that paint, described read-outs, graphics and logs) the fixed scenarios must at least show, so that "zero findings" is never
 /// the result of looking at nothing. Any scenario not listed needs 2.

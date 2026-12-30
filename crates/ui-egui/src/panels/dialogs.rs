@@ -440,7 +440,7 @@ fn about(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
         let mut tab = ui.data_mut(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
         ui.horizontal(|ui| {
             for (i, (label, id)) in ABOUT_TABS.iter().enumerate() {
-                let r = ui.selectable_label(tab == i, *label);
+                let r = ui.selectable_label(tab == i, egui::RichText::new(tr(label)).color(if tab == i { t.on_accent } else { t.text }));
                 app.auto.add(&format!("about.tab.{id}"), r.rect, label);
                 if r.clicked() {
                     tab = i;
@@ -462,9 +462,13 @@ fn about(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                 });
             }
             _ => {
-                // Scrolls on a short window, so the links stay reachable and the footer (Close) stays in view.
+                // Scrolls on a short window, and fills body_h on a tall window so the footer sits at the bottom.
                 let h = (body_h - 68.0).max(0.0);
-                egui::ScrollArea::vertical().max_height(h).min_scrolled_height(0.0).auto_shrink([false, true]).show(ui, |ui| about_main(app, ui, t, &mut cmd));
+                ui.allocate_ui(vec2(ui.available_width(), h), |ui| {
+                    ui.set_min_height(h);
+                    ui.set_max_height(h);
+                    egui::ScrollArea::vertical().max_height(h).min_scrolled_height(0.0).auto_shrink([false, false]).show(ui, |ui| about_main(app, ui, t, &mut cmd));
+                });
             }
         }
         ui.add_space(8.0);
@@ -487,59 +491,45 @@ fn about(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
     }
 }
 
-/// The About tab: logo, version, blurb and community links.
+/// The About tab: EffectStrike emblem, PWDS mark, version, blurb and project links.
 fn about_main(app: &mut EffectcraftApp, ui: &mut egui::Ui, t: &Tokens, cmd: &mut Option<&'static str>) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 96.0), Sense::hover());
     let p = ui.painter();
-    p.rect_filled(r, 10.0, Color32::from_rgb(0x1b, 0x22, 0x3c));
-    let logo_card = Rect::from_min_size(r.min + vec2(18.0, 19.0), vec2(120.0, 58.0));
-    p.rect_filled(logo_card, 8.0, Color32::WHITE);
-    crate::header::paint_logo(p, Rect::from_center_size(logo_card.center(), vec2(112.0, 48.0)));
+    p.rect_filled(r, t.radius, t.row_alt);
+    p.rect_stroke(r, t.radius, egui::Stroke::new(1.0, t.separator), egui::StrokeKind::Inside);
+    let emblem = Rect::from_min_size(r.min + vec2(18.0, 18.0), vec2(60.0, 60.0));
+    crate::header::paint_app_icon(p, emblem);
     let channel = crate::channel::identity();
-    p.text(r.min + vec2(156.0, 34.0), Align2::LEFT_CENTER, crate::channel::name_for(channel), Tokens::semibold(24.0), Color32::WHITE);
+    p.text(r.min + vec2(92.0, 32.0), Align2::LEFT_CENTER, crate::channel::name_for(channel), Tokens::semibold(22.0), t.tab_text_active);
+    let pwds = Rect::from_min_size(pos2(r.max.x - 102.0, r.min.y + 18.0), vec2(84.0, 30.0));
+    crate::header::paint_pwds_mark(p, pwds, t.kind.is_light());
     // A Nightly build reports its prepared feed version and channel; stable keeps its Cargo version.
     let version = match crate::channel::channel_label() {
         Some(label) => format!("Version {} ({label})  •  Motion graphics & VFX in pure Rust", crate::channel::version()),
         None => format!("Version {}  •  Motion graphics & VFX in pure Rust", crate::channel::version()),
     };
-    p.text(r.min + vec2(156.0, 62.0), Align2::LEFT_CENTER, version, Tokens::ui(12.0), t.text_dim);
+    p.text(r.min + vec2(92.0, 60.0), Align2::LEFT_CENTER, version, Tokens::ui(12.0), t.text_dim);
     if let Some(line) = crate::channel::nightly_about_line() {
-        p.text(r.min + vec2(156.0, 80.0), Align2::LEFT_CENTER, line, Tokens::ui(11.0), t.text_faint);
+        p.text(r.min + vec2(92.0, 78.0), Align2::LEFT_CENTER, line, Tokens::ui(11.0), t.text_faint);
     }
     ui.add_space(12.0);
-    ui.label("Motion graphics and visual effects, based on EffectCraft by the ArtCraft Team. EffectStrike is an independent PWDS fork; see NOTICE and ATTRIBUTION.md for credits and licences.");
+    ui.label("Motion graphics and visual effects in pure Rust. Part of the PWDS Strike Suite; see NOTICE and ATTRIBUTION.md for open-source credits and licences.");
     ui.add_space(14.0);
-    let links: [(Icon, &str, &str, &'static str); 4] = [
-        (Icon::Chat, "Original EffectCraft community", effectcraft_engine::links::DISCORD, "help.discord"),
-        (Icon::Globe, "Original EffectCraft project", effectcraft_engine::links::WEBSITE, "help.website"),
+    let links: [(Icon, &str, &str, &'static str); 3] = [
         (Icon::Sparkle, "EffectStrike project page", effectcraft_engine::links::APP_PAGE, "help.appPage"),
         (Icon::Code, "EffectStrike source code", effectcraft_engine::links::GITHUB, "help.github"),
+        (Icon::Globe, "Provide feedback & issues", effectcraft_engine::links::ISSUES, "help.reportIssue"),
     ];
     for (icon, label, url, c) in links {
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
         let p = ui.painter();
-        let discord = c == "help.discord";
-        p.rect_filled(
-            r,
-            6.0,
-            if discord {
-                Color32::from_rgb(0x58, 0x65, 0xf2)
-            } else if resp.hovered() {
-                t.hover
-            } else {
-                t.field_bg
-            },
-        );
-        let foreground = if discord { Color32::WHITE } else { t.text };
-        icons::paint(p, Rect::from_center_size(pos2(r.min.x + 18.0, r.center().y), vec2(15.0, 15.0)), icon, foreground);
-        p.text(pos2(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, tr(label), Tokens::medium(12.5), foreground);
-        p.text(
-            pos2(r.max.x - 12.0, r.center().y),
-            Align2::RIGHT_CENTER,
-            url,
-            Tokens::ui(11.0),
-            if discord { Color32::from_white_alpha(200) } else { t.text_dim },
-        );
+        p.rect_filled(r, t.radius, if resp.hovered() { t.hover } else { t.field_bg });
+        p.rect_stroke(r, t.radius, egui::Stroke::new(1.0, if resp.hovered() { t.accent } else { t.separator }), egui::StrokeKind::Inside);
+        icons::paint(p, Rect::from_center_size(pos2(r.min.x + 18.0, r.center().y), vec2(15.0, 15.0)), icon, t.icon);
+        p.text(pos2(r.min.x + 36.0, r.center().y), Align2::LEFT_CENTER, tr(label), Tokens::medium(12.5), t.text);
+        p.text(pos2(r.max.x - 12.0, r.center().y), Align2::RIGHT_CENTER, url, Tokens::ui(11.0), t.text_dim);
+        crate::a11y::button(&resp, tr(label), ui.is_enabled());
+        crate::widgets::focus_outline(ui, &resp, t);
         app.auto.add(&format!("about.{c}"), r, label);
         if resp.clicked() {
             *cmd = Some(c);
@@ -781,7 +771,7 @@ fn solid(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
         }
         ui.add_space(14.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let r = ui.add(egui::Button::new(egui::RichText::new(tr("   OK   ")).color(Color32::WHITE)).fill(t.accent));
+            let r = ui.add(egui::Button::new(egui::RichText::new(tr("   OK   ")).color(t.on_accent)).fill(t.accent));
             auto.add("dialog.solid.ok", r.rect, "OK");
             ok = r.clicked();
             let r = ui.button(tr("Cancel"));
@@ -954,11 +944,10 @@ fn palette(app: &mut EffectcraftApp, ctx: &egui::Context, t: &Tokens) {
                 }
                 let p = ui.painter();
                 if i == sel || resp.hovered() {
-                    p.rect_filled(r, 4.0, if i == sel { t.row_selected } else { t.hover });
+                    p.rect_filled(r, t.radius_sm, if i == sel { t.row_selected } else { t.hover });
                 }
                 if compact && i == sel {
-                    let marker = Rect::from_min_size(r.min + vec2(0.0, 3.0), vec2(3.0, r.height() - 6.0));
-                    p.rect_filled(marker, 1.0, t.accent);
+                    p.rect_stroke(r, t.radius_sm, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
                 }
                 p.text(pos2(r.min.x + 8.0, r.center().y), Align2::LEFT_CENTER, label, Tokens::ui(12.5), t.text);
                 if !sc.is_empty() {

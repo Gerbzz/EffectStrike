@@ -915,21 +915,21 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
     let t = app.tokens;
     let p = ui.painter().clone();
     let cy = bar.center().y;
-    let mut x = bar.min.x + 8.0;
+    let mut x = bar.min.x + 6.0;
     let ppp = ui.ctx().pixels_per_point();
 
     // Magnification.
-    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(80.0, 20.0));
+    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(66.0, 20.0));
     let fit_up = app.ui.viewer.fit_up_to_100;
     if let Some((z, up)) = magnification_menu(app, ui, r, "vw-mag", "viewer.magnification", "magnification", zoom, app.ui.viewer.zoom, fit_up) {
         app.ui.viewer.pan = [0.0, 0.0];
         app.ui.viewer.fit_up_to_100 = up;
         app.ui.viewer.zoom = z;
     }
-    x = r.max.x + 4.0;
+    x = r.max.x + 3.0;
 
     // Resolution / down-sample factor.
-    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(84.0, 20.0));
+    let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(70.0, 20.0));
     let scale = app.viewer_scale(zoom, ppp);
     let res = app.viewer_res();
     let response = widgets::dropdown(ui, r, &resolution_label(res, scale), &t, egui::Id::unique("vw-res"))
@@ -954,15 +954,16 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
             app.ui.status = e;
         }
     }
-    x = r.max.x + 6.0;
+    x = r.max.x + 4.0;
 
     let tog = |ui: &mut egui::Ui, auto: &mut crate::automation::Registry, x: &mut f32, icon: Icon, on: bool, id: &str, tip: &str| -> (bool, Rect) {
-        let r = Rect::from_min_size(pos2(*x, cy - 11.0), vec2(22.0, 22.0));
+        let r = Rect::from_min_size(pos2(*x, cy - 10.0), vec2(20.0, 20.0));
         // The tip is the English source: the tooltip is looked up in the catalog, while the
         // automation label stays English for scripts and tests.
         let resp = widgets::icon_button(ui, r, icon, on, &t, egui::Id::unique(("vw-btn", id))).on_hover_text(crate::i18n::tr(tip));
+        crate::a11y::toggle_button(&resp, crate::i18n::tr(tip), on);
         auto.add_response(&format!("viewer.{id}"), &resp, tip);
-        *x += 24.0;
+        *x += 21.5;
         (resp.clicked(), r)
     };
     let fp = app.session.state.viewer.fast_previews;
@@ -1034,9 +1035,9 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
     if tog(ui, &mut app.auto, &mut x, Icon::Exposure, exposed, "resetExposure", "Reset Exposure").0 {
         let _ = app.session.execute("view.resetExposure", json!({}));
     }
-    let er = Rect::from_min_size(pos2(x, cy - 10.0), vec2(42.0, 20.0));
+    let er = Rect::from_min_size(pos2(x, cy - 10.0), vec2(38.0, 20.0));
     exposure_field(app, ui, er, vo.exposure as f64);
-    x = er.max.x + 4.0;
+    x = er.max.x + 3.0;
     if tog(ui, &mut app.auto, &mut x, Icon::Snapshot, false, "snapshot", "Take Snapshot").0 {
         let scale = app.viewer_scale(zoom, ppp);
         match app.session.execute("view.takeSnapshot", json!({"scale": scale.clamp(0.05, 1.0)})) {
@@ -1088,9 +1089,9 @@ fn bottom_bar_contents(app: &mut EffectcraftApp, ui: &mut egui::Ui, bar: Rect, z
     }
     // Current time.
     let tc = crate::panels::timecode(&app.session, comp, time);
-    let g = p.layout_no_wrap(tc, Tokens::mono(12.0), t.timecode);
-    let tr = Rect::from_min_size(pos2(x + 4.0, cy - 9.0), g.size() + vec2(8.0, 4.0));
-    p.galley(pos2(tr.min.x + 4.0, tr.min.y + 2.0), g, t.timecode);
+    let g = p.layout_no_wrap(tc, Tokens::mono(11.5), t.timecode);
+    let tr = Rect::from_min_size(pos2(x + 2.0, cy - 9.0), g.size() + vec2(6.0, 4.0));
+    p.galley(pos2(tr.min.x + 3.0, tr.min.y + 2.0), g, t.timecode);
     let resp = ui.interact(tr, egui::Id::unique("vw-timecode"), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Current time"));
     if resp.has_focus() {
@@ -1125,7 +1126,7 @@ fn layout_switch(app: &mut EffectcraftApp, ui: &mut egui::Ui, mut x: f32, cy: f3
     x += g.size().x + 4.0;
     let current = app.session.state.view_layout;
     for (n, text, tip) in [(1u8, "1", "1 View"), (2, "2", "2 Views"), (4, "4", "4 Views")] {
-        let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(26.0, 20.0));
+        let r = Rect::from_min_size(pos2(x, cy - 10.0), vec2(21.0, 20.0));
         let resp = widgets::text_button(ui, r, text, current == n, t, egui::Id::unique(("vw-layout", n)));
         // The drawn text is just "1" / "2" / "4": the accessible name is the full "N View(s)", the group
         // label ("Views") is its description, and the current layout is exposed as pressed.

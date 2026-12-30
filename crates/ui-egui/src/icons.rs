@@ -89,6 +89,9 @@ pub enum Icon {
     ChevronDown,
     ChevronRight,
     ChevronLeft,
+    ChevronsRight,
+    ArrowUp,
+    Warning,
     Play,
     Pause,
     StepBack,
@@ -732,6 +735,19 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.closed(&[(6.0, 2.5), (9.0, 8.0), (6.0, 12.0), (3.0, 8.0)]);
             pen.line(&[(6.0, 2.5), (6.0, 7.0)]);
             pen.line(&[(10.5, 4.0), (12.5, 6.5), (13.5, 10.0), (12.5, 13.5)]);
+        }
+        ChevronsRight => {
+            pen.line(&[(4.0, 4.0), (8.0, 8.0), (4.0, 12.0)]);
+            pen.line(&[(8.5, 4.0), (12.5, 8.0), (8.5, 12.0)]);
+        }
+        ArrowUp => {
+            pen.line(&[(8.0, 13.0), (8.0, 3.2)]);
+            pen.line(&[(4.0, 7.2), (8.0, 3.2), (12.0, 7.2)]);
+        }
+        Warning => {
+            pen.closed(&[(8.0, 2.4), (14.0, 13.2), (2.0, 13.2)]);
+            pen.line(&[(8.0, 6.2), (8.0, 9.6)]);
+            pen.dot(8.0, 11.4, 0.9);
         }
     }
 }

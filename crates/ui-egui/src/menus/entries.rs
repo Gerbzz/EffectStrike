@@ -139,7 +139,16 @@ pub(crate) fn entry_enabled(app: &EffectcraftApp, e: &MenuEntry) -> bool {
             }
             "edit.selectAll" => return !app.session.project.items.is_empty(),
             "edit.deselectAll" => return !app.session.state.project_selection.is_empty(),
-            "edit.cut" | "edit.copy" | "edit.paste" | "edit.copyWithPropertyLinks" | "edit.copyWithRelativePropertyLinks" | "edit.copyExpressionOnly" => {
+            "edit.copy" => {
+                return app.session.state.project_selection.iter().any(|id| app.session.project.item(*id).is_some_and(|i| !i.is_folder()));
+            }
+            "edit.cut" => {
+                return app.session.state.project_selection.iter().any(|id| app.session.project.item(*id).is_some());
+            }
+            "edit.paste" => {
+                return app.ui.project_clipboard.iter().any(|id| app.session.project.item(effectcraft_engine::project::ItemId(*id)).is_some());
+            }
+            "edit.copyWithPropertyLinks" | "edit.copyWithRelativePropertyLinks" | "edit.copyExpressionOnly" => {
                 return false;
             }
             _ => {}

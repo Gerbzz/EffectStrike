@@ -94,7 +94,8 @@ fn paint_header_name(app: &mut EffectcraftApp, ui: &mut egui::Ui, bp: &egui::Pai
     let painter = bp.with_clip_rect(name_area);
     let mut at = pos2(h.tw.max.x + 6.0, h.r.center().y);
     if h.missing {
-        let mark = painter.text(at, Align2::LEFT_CENTER, "⚠", Tokens::semibold(12.0), app.tokens.warning);
+        let mark = Rect::from_center_size(pos2(at.x + 6.0, h.r.center().y), vec2(12.0, 12.0));
+        crate::icons::paint(&painter, mark, Icon::Warning, app.tokens.warning);
         app.auto.add(&format!("effectControls.effect.{}.missing", h.g.uid), mark, crate::i18n::tr("Effect not installed"));
         at.x = mark.max.x + 4.0;
     }
@@ -231,7 +232,8 @@ fn drop_payload(ui: &egui::Ui, rect: Rect, p: &egui::Painter, t: &Tokens, layer_
 /// at `at`, after the effect's name, with the message on hover. The frame shows the input as is.
 fn render_error_mark(app: &mut EffectcraftApp, ui: &mut egui::Ui, bp: &egui::Painter, effect: &str, g: &PropGroup, at: egui::Pos2) {
     let Some(err) = effectcraft_engine::effects::plugin::plugin_error(effect) else { return };
-    let wr = bp.text(at, Align2::LEFT_CENTER, "⚠", Tokens::semibold(12.0), app.tokens.warning);
+    let wr = Rect::from_center_size(pos2(at.x + 6.0, at.y), vec2(12.0, 12.0));
+    crate::icons::paint(bp, wr, Icon::Warning, app.tokens.warning);
     let resp = ui.interact(wr.expand(2.0), egui::Id::unique(("ec-fx-error", g.uid)), Sense::hover());
     app.auto.add(&format!("effectControls.effect.{}.error", g.uid), wr, &err);
     resp.on_hover_text(err);
@@ -282,6 +284,7 @@ fn about_button(app: &mut EffectcraftApp, ui: &mut egui::Ui, bp: &egui::Painter,
     // About…: the effect's name and category (AE's About dialog).
     let about = Rect::from_min_size(pos2(r.max.x - 50.0, r.center().y - 9.0), vec2(44.0, 18.0));
     let aresp = ui.interact(about, egui::Id::unique(("ec-about", g.uid)), Sense::click());
+    crate::a11y::menu_button(&aresp, crate::i18n::tr("About..."), false);
     bp.text(about.center(), Align2::CENTER_CENTER, crate::i18n::tr("About..."), Tokens::ui(11.5), if aresp.hovered() { t.hot_text } else { t.text_dim });
     app.auto.add(&format!("effectControls.effect.{}.about", g.uid), about, "About");
     let apop = egui::Id::unique(("ec-about-pop", g.uid));
@@ -292,7 +295,7 @@ fn about_button(app: &mut EffectcraftApp, ui: &mut egui::Ui, bp: &egui::Painter,
         let lines = vec![
             crate::i18n::effects::name(spec.id, spec.name),
             format!("Category: {}", crate::i18n::effects::category(spec.category)),
-            "EffectCraft built-in effect (MIT OR Apache-2.0)".to_string(),
+            "EffectStrike built-in effect (MIT OR Apache-2.0)".to_string(),
         ];
         let _ = widgets::popup_menu(ui, apop, about.left_bottom(), &lines, None);
     }
@@ -353,6 +356,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     }
     // Clicking empty space deselects the effects.
     let bg = ui.interact(body, egui::Id::unique("ec-bg"), Sense::click());
+    crate::a11y::role_name(&bg, egui::accesskit::Role::Canvas, crate::i18n::tr("Effects list"));
     if bg.clicked() {
         app.session.state.selected_props.retain(|(l, u)| !(*l == layer.id && fx.iter().any(|g| effect_active(g, layer.id, &[(*l, *u)]))));
     }
@@ -384,7 +388,9 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
             );
         }
         let fxr = Rect::from_center_size(pos2(r.min.x + 14.0, r.center().y), vec2(16.0, 16.0));
-        if widgets::icon_toggle(ui, fxr, Icon::Fx, g.enabled, &t, egui::Id::unique(("ec-fx", g.uid)), Sense::click()).clicked() {
+        let fx_resp = widgets::icon_toggle(ui, fxr, Icon::Fx, g.enabled, &t, egui::Id::unique(("ec-fx", g.uid)), Sense::click());
+        crate::a11y::toggle_button(&fx_resp, &format!("{} {}", crate::i18n::tr("Toggle effect"), shown), g.enabled);
+        if fx_resp.clicked() {
             actions.push(("effect.toggle".into(), json!({"layer": layer.id.0, "effect": g.uid})));
         }
         app.auto.add(&format!("effectControls.effect.{}.fx", g.uid), fxr, &g.name);
@@ -404,6 +410,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
             paint_header_name(app, ui, &bp, &hdr_cx, effect, name_area);
         }
         let rresp = ui.interact(reset, egui::Id::unique(("ec-reset", g.uid)), Sense::click());
+        crate::a11y::button(&rresp, &format!("{} {}", crate::i18n::tr("Reset"), shown), true);
         bp.text(reset.center(), Align2::CENTER_CENTER, crate::i18n::tr("Reset"), Tokens::ui(11.5), if rresp.hovered() { t.hot_text } else { t.text_dim });
         app.auto.add(&format!("effectControls.effect.{}.reset", g.uid), reset, "Reset");
         if rresp.clicked() {
@@ -496,11 +503,13 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
         // What the effect can't render as asked (an OCIO config it can't read, transforms it
         // passes through, a Particle Playground grid drawn coarser), under its name.
         if let Some(w) = effectcraft_engine::effects::warning(g, &mut |pr| ectx.value(&layer, pr)) {
-            let galley = bp.layout(format!("⚠ {w}"), Tokens::ui(11.0), t.warning, (body.width() - 20.0).max(60.0));
-            let wr = Rect::from_min_size(pos2(body.min.x + 10.0, y + 3.0), galley.size());
+            let icon_r = Rect::from_min_size(pos2(body.min.x + 10.0, y + 3.0), vec2(12.0, 12.0));
+            crate::icons::paint(&bp, icon_r, Icon::Warning, t.warning);
+            let galley = bp.layout(w.clone(), Tokens::ui(11.0), t.warning, (body.width() - 36.0).max(60.0));
+            let wr = Rect::from_min_size(pos2(icon_r.max.x + 4.0, y + 3.0), galley.size());
             bp.galley(wr.min, galley, t.warning);
-            app.auto.add(&format!("effectControls.effect.{}.warning", g.uid), wr, &w);
-            y += wr.height() + 6.0;
+            app.auto.add(&format!("effectControls.effect.{}.warning", g.uid), icon_r.union(wr), &w);
+            y += wr.height().max(12.0) + 6.0;
         }
         if open {
             let eh = editor_height(effect, g, body.width());

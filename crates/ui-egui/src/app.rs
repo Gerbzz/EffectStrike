@@ -41,6 +41,8 @@ impl EffectcraftApp {
         session.script_ui.answers_file_dialogs = true;
         let mut ui = UiState::default();
         let workspace_store = workspace_state::WorkspaceStore::load(session.config.as_deref(), &mut ui);
+        let framework_files = crate::framework::HostFiles::new();
+        let framework_host = crate::framework::host(Arc::clone(&framework_files));
         EffectcraftApp {
             session,
             ui,
@@ -158,7 +160,8 @@ impl EffectcraftApp {
             template_list: None,
             updates_rt: updates_ui::Runtime::default(),
             framework_dialogs: craft_ui::dialog::DialogHost::new(),
-            framework_host: crate::framework::host(),
+            framework_host,
+            framework_files,
         }
         .with_ui_commands()
     }

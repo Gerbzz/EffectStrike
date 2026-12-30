@@ -61,39 +61,46 @@ pub fn draw(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect, cid: ItemId
         return;
     }
     let p = ui.painter().with_clip_rect(rect);
-    p.rect_filled(rect, 0.0, Color32::from_rgb(0x4a, 0x3a, 0x12));
-    let warn = Color32::from_rgb(0xf5, 0xb0, 0x30);
-    p.text(pos2(rect.min.x + 10.0, rect.center().y), Align2::LEFT_CENTER, "⚠", Tokens::ui(13.0), warn);
+    let bg = if t.kind.is_light() { Color32::from_rgb(0xfb, 0xf1, 0xd4) } else { Color32::from_rgb(0x3a, 0x2d, 0x12) };
+    p.rect_filled(rect, 0.0, bg);
+    p.line_segment([rect.left_top(), rect.right_top()], egui::Stroke::new(1.0, t.warning.gamma_multiply(0.45)));
+    crate::icons::paint(&p, Rect::from_center_size(pos2(rect.min.x + 14.0, rect.center().y), vec2(13.0, 13.0)), crate::icons::Icon::Warning, t.warning);
     let n = c.errors.len();
     let i = c.current.min(n - 1);
-    // ◀ i/n ▶ on the right.
+    // Prev / count / Next on the right.
     let next = Rect::from_center_size(pos2(rect.max.x - 14.0, rect.center().y), vec2(16.0, 16.0));
     let count = Rect::from_center_size(pos2(rect.max.x - 44.0, rect.center().y), vec2(40.0, 16.0));
     let prev = Rect::from_center_size(pos2(rect.max.x - 74.0, rect.center().y), vec2(16.0, 16.0));
-    for (r, label, auto, d) in [(prev, "◀", "viewer.exprErrors.prev", n - 1), (next, "▶", "viewer.exprErrors.next", 1)] {
-        let resp = ui.interact(r, egui::Id::unique(("expr-bar", auto)), Sense::click());
-        p.text(r.center(), Align2::CENTER_CENTER, label, Tokens::ui(11.0), if resp.hovered() { Color32::WHITE } else { t.text });
-        app.auto.add(auto, r, label);
+    for (r, icon, name, auto, d) in [
+        (prev, crate::icons::Icon::ChevronLeft, "Previous expression error", "viewer.exprErrors.prev", n - 1),
+        (next, crate::icons::Icon::ChevronRight, "Next expression error", "viewer.exprErrors.next", 1),
+    ] {
+        let resp = ui.interact(r, egui::Id::unique(("expr-bar", auto)), Sense::click()).on_hover_text(tr(name));
+        crate::a11y::button(&resp, tr(name), true);
+        crate::icons::paint(&p, r.shrink(2.0), icon, if resp.hovered() { t.tab_text_active } else { t.text });
+        app.auto.add(auto, r, name);
         if resp.clicked() {
             c.current = (i + d) % n;
             ctx.data_mut(|dd| dd.insert_temp(cache_id(cid), c.clone()));
         }
     }
-    p.text(count.center(), Align2::CENTER_CENTER, format!("{}/{n}", i + 1), Tokens::ui(11.0), t.text);
+    p.text(count.center(), Align2::CENTER_CENTER, format!("{}/{n}", i + 1), Tokens::mono(11.0), t.text);
     let comp_name = app.session.project.item(cid).map(|it| it.name.clone()).unwrap_or_default();
     let Some(e) = c.errors.get(i).cloned() else { return };
+    let desc = e.describe(&comp_name);
     let msg_rect = Rect::from_min_max(pos2(rect.min.x + 26.0, rect.min.y), pos2(prev.min.x - 6.0, rect.max.y));
     let resp = ui.interact(msg_rect, egui::Id::unique("expr-bar-msg"), Sense::click()).on_hover_text(tr("Click to reveal the expression in the timeline"));
+    crate::a11y::button(&resp, &desc, true);
     p.with_clip_rect(msg_rect).text(
         pos2(msg_rect.min.x, rect.center().y),
         Align2::LEFT_CENTER,
-        e.describe(&comp_name),
+        &desc,
         Tokens::ui(11.5),
-        if resp.hovered() { Color32::WHITE } else { t.text },
+        if resp.hovered() { t.tab_text_active } else { t.text },
     );
-    app.auto.add("viewer.exprErrors", msg_rect, &e.describe(&comp_name));
+    app.auto.add("viewer.exprErrors", msg_rect, &desc);
     // Keep the former banner automation id as an alias for the unified error strip.
-    app.auto.add("viewer.expressionErrorBanner", msg_rect, &e.describe(&comp_name));
+    app.auto.add("viewer.expressionErrorBanner", msg_rect, &desc);
     if resp.clicked() {
         let _ = app.session.execute("layer.select", json!({"comp": cid.0, "layers": [e.layer]}));
         let _ = app.session.execute("prop.select", json!({"comp": cid.0, "layer": e.layer, "prop": e.prop, "selectKeys": false}));

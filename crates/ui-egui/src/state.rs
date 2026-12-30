@@ -916,6 +916,12 @@ pub struct UiState {
     /// Video Scopes panel options.
     #[serde(default)]
     pub scopes: crate::panels::scopes_panel::ScopesState,
+    /// Project panel clipboard (item IDs copied or cut while Project has focus).
+    #[serde(skip)]
+    pub project_clipboard: Vec<u64>,
+    /// True when `project_clipboard` came from Cut (Paste moves items instead of duplicating).
+    #[serde(skip)]
+    pub project_clipboard_cut: bool,
 }
 
 impl Default for UiState {
@@ -979,6 +985,8 @@ impl Default for UiState {
             mini_flow: Default::default(),
             flowchart: Default::default(),
             scopes: Default::default(),
+            project_clipboard: Vec::new(),
+            project_clipboard_cut: false,
         }
     }
 }

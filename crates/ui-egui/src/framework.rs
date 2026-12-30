@@ -9,8 +9,11 @@
 //! own handlers (the window's plain Enter stays in egui's input); the Composition viewer is declared to the runtime with [`host_canvas`], which keeps
 //! the edit chords and the clipboard events in egui's input for EffectCraft's shortcuts.
 
-use std::sync::{Arc, OnceLock};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 
+use craft_host::{FileError, Files, PendingPick, PickAnswer, PickId, PickKind, PickRequest, Picked, WriteIntent};
 use craft_host::target::ShellInfo;
 use craft_host::{AppInfo, Host};
 use craft_keymap::Overrides;
@@ -61,11 +64,130 @@ pub fn install_headless(ctx: &egui::Context) {
     }
 }
 
-/// Who EffectStrike is to the framework's dialogs.
-pub(crate) fn host() -> Arc<Host> {
+/// Bridge between craft-ui's [`Files`] service (used by Settings ▸ AI Agents `Browse…` and shared
+/// patterns) and EffectStrike's host folder/file picker hooks.
+#[derive(Default)]
+pub(crate) struct HostFiles {
+    state: Mutex<HostFilesState>,
+}
+
+#[derive(Default)]
+struct HostFilesState {
+    next: u64,
+    pending: Vec<(PickId, PickRequest)>,
+    answered: Vec<PickAnswer>,
+    last_folders: HashMap<String, PathBuf>,
+}
+
+impl HostFiles {
+    pub(crate) fn new() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+
+    /// Take every queued picker request so `EffectcraftApp` can run its native/async folder hook.
+    pub(crate) fn drain_pending(&self) -> Vec<(PickId, PickRequest)> {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        std::mem::take(&mut state.pending)
+    }
+
+    /// Deliver `picked` for `id`, remembering its folder for `request.purpose`.
+    pub(crate) fn resolve(&self, id: PickId, request: PickRequest, picked: Picked) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(first) = picked.first_path() {
+            let folder = if request.kind == PickKind::Folder {
+                first
+            } else {
+                first.parent().map(Path::to_path_buf).unwrap_or(first)
+            };
+            state.last_folders.insert(request.purpose.clone(), folder);
+        }
+        state.answered.push(PickAnswer { id, request, picked });
+    }
+}
+
+impl Files for HostFiles {
+    fn pick(&self, request: PickRequest) -> PickId {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.next = state.next.saturating_add(1);
+        let id = PickId(state.next);
+        state.pending.push((id, request));
+        id
+    }
+
+    fn take_answer(&self, id: PickId) -> Option<Picked> {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let at = state.answered.iter().position(|a| a.id == id)?;
+        Some(state.answered.remove(at).picked)
+    }
+
+    fn forget(&self, id: PickId) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.pending.retain(|(open, _)| *open != id);
+        state.answered.retain(|a| a.id != id);
+    }
+
+    fn pending_pick(&self) -> Option<PendingPick> {
+        let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        state.pending.first().map(|(_, request)| PendingPick { request: request.clone(), sheet: false })
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn read(&self, path: &Path) -> Result<Vec<u8>, FileError> {
+        std::fs::read(path).map_err(FileError::from)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn read(&self, _path: &Path) -> Result<Vec<u8>, FileError> {
+        Err(FileError::Unsupported)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn write(&self, path: &Path, bytes: &[u8], _intent: WriteIntent) -> Result<bool, FileError> {
+        let tmp = path.with_extension(format!("{}.tmp", path.extension().and_then(|e| e.to_str()).unwrap_or("")));
+        std::fs::write(&tmp, bytes).map_err(FileError::from)?;
+        std::fs::rename(&tmp, path).map_err(FileError::from)?;
+        Ok(false)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn write(&self, _path: &Path, _bytes: &[u8], _intent: WriteIntent) -> Result<bool, FileError> {
+        Err(FileError::Unsupported)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn exists(&self, path: &Path) -> bool {
+        path.exists()
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn exists(&self, _path: &Path) -> bool {
+        false
+    }
+
+    fn last_folder(&self, purpose: &str) -> Option<PathBuf> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).last_folders.get(purpose).cloned()
+    }
+
+    fn save(&self, request: PickRequest, _bytes: Vec<u8>) -> PickId {
+        self.pick(request)
+    }
+
+    fn can_pick(&self) -> bool {
+        !cfg!(target_arch = "wasm32")
+    }
+
+    fn browser_saves(&self) -> bool {
+        cfg!(target_arch = "wasm32")
+    }
+}
+
+/// Who EffectStrike is to the framework's dialogs, wired to [`HostFiles`] so shared Settings pages
+/// (such as AI Agents `Browse…`) open the host's native folder picker.
+pub(crate) fn host(files: Arc<HostFiles>) -> Arc<Host> {
     Arc::new(
         Host::builder(AppInfo { id: "effectstrike", name: "EffectStrike", version: env!("CARGO_PKG_VERSION") })
             .icon_png(include_bytes!("../../../assets/branding/icons/hicolor/128x128/apps/ai.storyteller.effectcraft.png"))
+            .files(files)
             .build(),
     )
 }
@@ -87,6 +209,11 @@ fn command_overrides() -> Arc<Overrides> {
 }
 
 impl EffectcraftApp {
+    /// The shared framework host (app identity + file/folder picker bridge).
+    pub fn framework_host(&self) -> &Arc<Host> {
+        &self.framework_host
+    }
+
     /// The framework's part of `App::raw_input_hook`, once per frame before the first pass: takes what the runtime
     /// gathered since the last frame and gives the coming passes the root values (theme mode and interface scale).
     pub fn before_input(&mut self, ctx: &egui::Context) {
@@ -102,8 +229,10 @@ impl EffectcraftApp {
     pub(crate) fn frame_input(&mut self, ctx: &egui::Context, output: FrameOutput) -> FrameInput {
         self.forwarded.clips.extend(clipboard_events(&output));
         let mode = if self.tokens.kind.is_light() { craft_theme::Mode::Light } else { craft_theme::Mode::Dark };
+        let accent = if self.tokens.kind.is_light() { craft_theme::Rgba([0xc2, 0x41, 0x0c, 0xff]) } else { craft_theme::Rgba([0xf9, 0x73, 0x16, 0xff]) };
         let scale = self.session.prefs.appearance.ui_scale as f32 / 100.0;
-        let root = RootEnv::new().mode(mode).scale(Scale::new(scale));
+        let mut root = RootEnv::new().mode(mode).scale(Scale::new(scale)).accent(Some(accent));
+        root.motion = craft_theme::MotionChoice::System;
         let app_modal = self.floats_blocked(ctx).then_some(ViewportId::ROOT);
         FrameInput::new(root).commands(CommandInput::new().overrides(command_overrides())).host(Arc::clone(&self.framework_host)).app_modal(app_modal)
     }

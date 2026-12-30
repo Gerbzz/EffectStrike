@@ -1,19 +1,12 @@
-//! Smaller panels: Preview, Audio, History, Markers and placeholders.
+//! Smaller panels: Preview, Audio, History and Markers.
 
 use crate::i18n::{tr, tr_args};
 use egui::{Align2, Color32, Rect, Sense, Stroke, pos2, vec2};
 use serde_json::json;
 
-use crate::dock::PanelKind;
 use crate::icons::Icon;
 use crate::theme::Tokens;
 use crate::{EffectcraftApp, widgets};
-
-pub fn placeholder(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect, p: PanelKind) {
-    let t = app.tokens;
-    let name = crate::i18n::label(app, "window.panel", p.title());
-    ui.painter().text(rect.center(), Align2::CENTER_CENTER, tr_args("{} — coming soon", &[&name]), Tokens::ui(12.0), t.text_faint);
-}
 
 /// Preview panel: transport controls, the shortcut whose options are shown, and that
 /// shortcut's options (each Preview shortcut keeps its own; see `effectcraft_engine::preview`).
@@ -42,10 +35,10 @@ pub fn preview(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     for (icon, cmd, tip) in buttons {
         let r = Rect::from_min_size(pos2(x, y), vec2(bw, 28.0));
         let icon = if cmd == "playback.toggle" && app.playback.playing { Icon::Pause } else { icon };
-        if widgets::icon_button(ui, r, icon, cmd == "playback.toggle" && app.playback.playing, &t, egui::Id::unique(("pv", cmd)))
-            .on_hover_text(tr(tip))
-            .clicked()
-        {
+        let btn = widgets::icon_button(ui, r, icon, cmd == "playback.toggle" && app.playback.playing, &t, egui::Id::unique(("pv", cmd)))
+            .on_hover_text(tr(tip));
+        crate::a11y::button(&btn, tr(tip), true);
+        if btn.clicked() {
             // The play button plays with the options of the shortcut shown below.
             let params = if cmd == "playback.toggle" { json!({"shortcut": current.id()}) } else { json!({}) };
             let _ = crate::menus::invoke(app, &ctx, cmd, params);
@@ -288,7 +281,9 @@ fn check_row(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, cel
     let t = app.tokens;
     let r = Rect::from_min_size(pos2(at.x, at.y - 8.0), vec2(16.0, 16.0));
     let label = widgets::label_painter(p, right).text(pos2(r.max.x + 5.0, at.y), Align2::LEFT_CENTER, text, Tokens::ui(12.0), t.text);
-    let clicked = widgets::checkbox_labelled_within(ui, r, label, right, on, &t, egui::Id::unique(("pv-check", key))).changed();
+    let resp = widgets::checkbox_labelled_within(ui, r, label, right, on, &t, egui::Id::unique(("pv-check", key)));
+    let clicked = resp.changed();
+    crate::a11y::check_box(&resp, text, on != clicked, true);
     app.auto.add(&format!("preview.{key}"), r, text);
     clicked
 }
@@ -365,10 +360,13 @@ pub fn audio(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let clip = Rect::from_min_max(pos2(bar.min.x, top - 14.0), pos2(bar.max.x, top - 4.0));
         p.rect_filled(clip, 1.0, if m.clipped[c] { red } else { t.field_bg });
         let id = if c == 0 { "audio.clipLeft" } else { "audio.clipRight" };
-        if ui.interact(clip, egui::Id::unique(id), Sense::click()).clicked() {
+        let clip_label = if c == 0 { "Left clip indicator" } else { "Right clip indicator" };
+        let clip_resp = ui.interact(clip, egui::Id::unique(id), Sense::click());
+        crate::a11y::button(&clip_resp, tr(clip_label), true);
+        if clip_resp.clicked() {
             app.meter.clipped[c] = false;
         }
-        app.auto.add(id, clip, if c == 0 { "Left clip indicator" } else { "Right clip indicator" });
+        app.auto.add(id, clip, clip_label);
         app.auto.add(if c == 0 { "audio.meterLeft" } else { "audio.meterRight" }, bar, &format!("{:.1} dB", m.level_db[c]));
         p.text(pos2(bar.center().x, bottom + 9.0), Align2::CENTER_CENTER, if c == 0 { "L" } else { "R" }, Tokens::ui(10.0), t.text_dim);
     }
@@ -528,10 +526,11 @@ pub fn history(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut y = rect.min.y + 6.0 - (scroll.offset - first as f32 * row_h);
     let visible = (rect.height() / row_h) as usize + 2;
     let mut jump: Option<usize> = None;
-    for n in nodes.iter().skip(first).take(visible) {
+    for (idx, n) in nodes.iter().enumerate().skip(first).take(visible) {
         let r = Rect::from_min_size(pos2(rect.min.x, y), vec2(rect.width(), row_h));
         y += row_h;
         let resp = ui.interact(r, egui::Id::unique(("hist", n.id.as_str())), Sense::click());
+        crate::a11y::list_item(&resp, &n.label, n.current, idx + 1, nodes.len());
         if n.current {
             p.rect_filled(r, 0.0, t.row_selected);
         } else if resp.hovered() {
@@ -580,9 +579,11 @@ pub fn markers(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
             continue;
         }
         let tc = crate::panels::timecode(&app.session, &c, m.time);
-        p.text(pos2(r.min.x + 12.0, r.center().y), Align2::LEFT_CENTER, tc, Tokens::mono(11.5), t.timecode);
+        p.text(pos2(r.min.x + 12.0, r.center().y), Align2::LEFT_CENTER, &tc, Tokens::mono(11.5), t.timecode);
         p.text(pos2(r.min.x + 120.0, r.center().y), Align2::LEFT_CENTER, &m.comment, Tokens::ui(12.0), t.text);
-        if ui.interact(r, egui::Id::unique(("mk", m.time.0)), Sense::click()).clicked() {
+        let mresp = ui.interact(r, egui::Id::unique(("mk", m.time.0)), Sense::click());
+        crate::a11y::button(&mresp, &format!("{tc} {}", m.comment), true);
+        if mresp.clicked() {
             app.session.set_time(m.time);
         }
     }

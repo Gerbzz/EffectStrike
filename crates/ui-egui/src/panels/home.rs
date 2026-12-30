@@ -39,6 +39,28 @@ pub struct RecentEntry {
     pub exists: bool,
 }
 
+/// Recent project entries cached in egui temp data for 2 seconds (or until `recent_projects`
+/// changes) so Home repaints never run synchronous `std::fs::metadata()` calls every frame.
+fn cached_recent_entries(ctx: &egui::Context, prefs: &effectcraft_engine::prefs::Prefs) -> Vec<RecentEntry> {
+    #[derive(Clone)]
+    struct Cache {
+        paths: Vec<String>,
+        at: f64,
+        entries: Vec<RecentEntry>,
+    }
+    let id = egui::Id::unique("home-recent-entries-cache");
+    let now = ctx.input(|i| i.time);
+    if let Some(c) = ctx.data(|d| d.get_temp::<Cache>(id))
+        && c.paths == prefs.recent_projects
+        && (now - c.at).abs() < 2.0
+    {
+        return c.entries;
+    }
+    let entries = recent_entries(prefs);
+    ctx.data_mut(|d| d.insert_temp(id, Cache { paths: prefs.recent_projects.clone(), at: now, entries: entries.clone() }));
+    entries
+}
+
 /// The recent projects, most recent first (Settings ▸ General ▸ recent items).
 pub fn recent_entries(prefs: &effectcraft_engine::prefs::Prefs) -> Vec<RecentEntry> {
     prefs
@@ -266,11 +288,13 @@ fn rail_ui(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, rail:
         let resp = ui.interact(r, egui::Id::unique(("home-tab", label)), Sense::click());
         let on = page == k;
         if on || resp.hovered() {
-            p.rect_filled(r, 6.0, if on { t.row_selected } else { t.hover });
+            p.rect_filled(r, t.radius, if on { t.row_selected } else { t.hover });
         }
         let col = if on { t.tab_text_active } else { t.text_dim };
         icons::paint(p, Rect::from_center_size(pos2(r.min.x + 20.0, r.center().y), vec2(16.0, 16.0)), icon, col);
         p.text(pos2(r.min.x + 40.0, r.center().y), Align2::LEFT_CENTER, tr(label), Tokens::medium(13.0), col);
+        crate::a11y::choice_button(&resp, tr(label), tr("Home navigation"), on);
+        widgets::focus_outline(ui, &resp, &t);
         app.auto.add(&format!("home.tab.{}", label.to_ascii_lowercase()), r, label);
         if resp.clicked() {
             app.ui.home_learn = k == 2;
@@ -278,54 +302,35 @@ fn rail_ui(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, rail:
         }
         y += 38.0;
     }
-    // Community links at the foot (below the pages when the window is short).
+    // EffectStrike project links at the foot of the rail.
     let links = [
-        (Icon::Chat, "Original EffectCraft community", "help.discord"),
-        (Icon::Globe, "Original EffectCraft project", "help.website"),
         (Icon::Globe, "EffectStrike home page", "help.appPage"),
         (Icon::Code, "EffectStrike on GitHub", "help.github"),
     ];
-    let sib = effectcraft_engine::links::SIBLINGS;
-    let sib_rows = sib.len().div_ceil(2) as f32;
-    let foot_h = 22.0 + links.len() as f32 * 30.0 + 22.0 + sib_rows * 26.0;
+    let foot_h = 24.0 + links.len() as f32 * 30.0;
     let mut cy = (rail.max.y - 16.0 - foot_h).max(y + 16.0);
     p.line_segment([pos2(x0, cy - 10.0), pos2(x0 + w, cy - 10.0)], Stroke::new(1.0, t.separator));
-    p.text(pos2(x0, cy + 6.0), Align2::LEFT_CENTER, tr("Community"), Tokens::semibold(12.0), t.text_dim);
+    p.text(pos2(x0, cy + 6.0), Align2::LEFT_CENTER, tr("Links"), Tokens::semibold(12.0), t.text_dim);
     cy += 22.0;
     for (icon, label, cmd) in links {
         let r = Rect::from_min_size(pos2(x0, cy), vec2(w, 26.0));
         let resp = ui.interact(r, egui::Id::unique(("home-link", cmd)), Sense::click());
-        let discord = cmd == "help.discord";
-        if discord {
-            p.rect_filled(r, 13.0, Color32::from_rgb(0x58, 0x65, 0xf2));
-        } else if resp.hovered() {
-            p.rect_filled(r, 13.0, t.hover);
+        if resp.hovered() {
+            p.rect_filled(r, t.radius, t.hover);
         }
-        let col = if discord { Color32::WHITE } else { t.text };
-        icons::paint(p, Rect::from_center_size(pos2(r.min.x + 16.0, r.center().y), vec2(13.0, 13.0)), icon, col);
-        p.text(pos2(r.min.x + 30.0, r.center().y), Align2::LEFT_CENTER, tr(label), Tokens::medium(12.0), col);
+        icons::paint(p, Rect::from_center_size(pos2(r.min.x + 14.0, r.center().y), vec2(13.0, 13.0)), icon, t.icon);
+        p.text(pos2(r.min.x + 30.0, r.center().y), Align2::LEFT_CENTER, tr(label), Tokens::medium(12.0), t.text);
+        crate::a11y::button(&resp, tr(label), ui.is_enabled());
+        widgets::focus_outline(ui, &resp, &t);
         app.auto.add(&format!("home.{cmd}"), r, label);
         if resp.clicked() {
             let _ = app.session.execute(cmd, json!({}));
         }
         cy += 30.0;
     }
-    p.text(pos2(x0, cy + 8.0), Align2::LEFT_CENTER, tr("More ArtCraft apps"), Tokens::ui(11.0), t.text_faint);
-    cy += 20.0;
-    let sw = (w - 6.0) / 2.0;
-    for (i, (name, slug)) in sib.iter().enumerate() {
-        let r = Rect::from_min_size(pos2(x0 + (i % 2) as f32 * (sw + 6.0), cy + (i / 2) as f32 * 26.0), vec2(sw, 22.0));
-        let resp = ui.interact(r, egui::Id::unique(("sib", *slug)), Sense::click());
-        p.rect_filled(r, 11.0, if resp.hovered() { t.hover } else { t.field_bg });
-        p.text(r.center(), Align2::CENTER_CENTER, *name, Tokens::ui(11.0), t.text);
-        app.auto.add(&format!("home.sibling.{slug}"), r, name);
-        if resp.clicked() {
-            let _ = app.session.execute("help.sibling", json!({"app": slug}));
-        }
-    }
 }
 
-/// The Home page: the welcome, quick-start tiles and the recent projects table.
+/// The Home page: studio welcome header, asymmetric quick-start launchpad, and recent projects.
 fn home_page(
     app: &mut EffectcraftApp,
     ui: &mut egui::Ui,
@@ -337,39 +342,99 @@ fn home_page(
     let t = app.tokens;
     let (x0, w) = (area.min.x, area.width());
     let mut y = area.min.y;
-    p.text(pos2(x0, y + 14.0), Align2::LEFT_CENTER, tr("Welcome to EffectStrike"), Tokens::semibold(26.0), t.tab_text_active);
-    if w > 480.0 {
-        let logo_card = Rect::from_min_size(pos2(area.max.x - 120.0, y), vec2(120.0, 54.0));
-        p.rect_filled(logo_card, 8.0, Color32::WHITE);
-        crate::header::paint_logo(p, Rect::from_center_size(logo_card.center(), vec2(110.0, 44.0)));
-    }
-    y += 40.0;
+    let icon_rect = Rect::from_min_size(pos2(x0, y + 2.0), vec2(40.0, 40.0));
+    crate::header::paint_app_icon(p, icon_rect);
+    p.text(pos2(x0 + 52.0, y + 14.0), Align2::LEFT_CENTER, tr("Welcome to EffectStrike"), Tokens::semibold(24.0), t.tab_text_active);
     p.text(
-        pos2(x0, y + 8.0),
+        pos2(x0 + 52.0, y + 36.0),
         Align2::LEFT_CENTER,
         tr_args("Motion graphics and visual effects · version {}", &[&env!("CARGO_PKG_VERSION")]),
-        Tokens::ui(12.5),
+        Tokens::ui(12.0),
         t.text_dim,
     );
-    y += 36.0;
-    // Quick start.
-    let tiles = [
-        ("New Composition", "app.newComp", Icon::NewComp),
-        ("Open Demo Project", "file.openDemoProject", Icon::Play),
+    if w > 520.0 {
+        let mark_rect = Rect::from_min_size(pos2(area.max.x - 96.0, y + 6.0), vec2(96.0, 34.0));
+        crate::header::paint_pwds_mark(p, mark_rect, t.kind.is_light());
+    }
+    y += 62.0;
+
+    // Asymmetric Studio Launchpad: two prominent primary cards above a slim utility action strip.
+    let gap = 12.0;
+    let hero_w = ((w - gap) / 2.0).max(160.0);
+    let hero_h = 74.0;
+    let primary_cards = [
+        ("New Composition", "Start a fresh timeline and canvas", "app.newComp", Icon::NewComp, true),
+        ("Open Demo Project", "Explore layers, effects, and keyframes", "file.openDemoProject", Icon::Play, false),
+    ];
+    for (k, (label, sub, id, icon, primary)) in primary_cards.into_iter().enumerate() {
+        let r = Rect::from_min_size(pos2(x0 + k as f32 * (hero_w + gap), y), vec2(hero_w, hero_h));
+        let resp = ui.interact(r, egui::Id::unique(("home-tile", id)), Sense::click());
+        let bg = if primary {
+            if resp.is_pointer_button_down_on() {
+                t.accent_pressed
+            } else if resp.hovered() {
+                t.accent_hover
+            } else {
+                t.accent
+            }
+        } else if resp.hovered() {
+            t.hover
+        } else {
+            t.panel_bg
+        };
+        let border = if primary {
+            t.accent_hover
+        } else if resp.hovered() {
+            t.accent
+        } else {
+            t.separator
+        };
+        p.rect_filled(r, t.radius, bg);
+        p.rect_stroke(r, t.radius, Stroke::new(1.0, border), StrokeKind::Inside);
+        let ir = Rect::from_center_size(pos2(r.min.x + 30.0, r.center().y), vec2(34.0, 34.0));
+        let icon_well = if primary {
+            if t.kind.is_light() { Color32::from_white_alpha(36) } else { Color32::from_black_alpha(36) }
+        } else {
+            t.accent.gamma_multiply(0.16)
+        };
+        let icon_col = if primary { t.on_accent } else { t.accent };
+        let title_col = if primary { t.on_accent } else { t.tab_text_active };
+        let sub_col = if primary {
+            if t.kind.is_light() { Color32::from_white_alpha(230) } else { Color32::from_rgb(0x18, 0x18, 0x18) }
+        } else {
+            t.text_dim
+        };
+        p.rect_filled(ir, t.radius, icon_well);
+        icons::paint(p, ir.shrink(9.0), icon, icon_col);
+        let tx = ir.max.x + 14.0;
+        let max_tw = (r.max.x - tx - 12.0).max(40.0);
+        widgets::text_fit(p, pos2(tx, r.center().y - 10.0), Align2::LEFT_CENTER, tr(label), Tokens::semibold(13.5), max_tw, title_col);
+        widgets::text_fit(p, pos2(tx, r.center().y + 10.0), Align2::LEFT_CENTER, tr(sub), Tokens::ui(11.5), max_tw, sub_col);
+        crate::a11y::button(&resp, tr(label), ui.is_enabled());
+        widgets::focus_outline(ui, &resp, &t);
+        app.auto.add(&format!("home.{id}"), r, label);
+        if resp.clicked() {
+            actions.push((id, json!({})));
+        }
+    }
+    y += hero_h + 10.0;
+
+    // Compact secondary utility strip: Import Footage & New from Template.
+    let strip_h = 38.0;
+    let secondary_actions = [
         ("Import Footage…", "file.import", Icon::Footage),
         ("New from Template", "templates", Icon::Grid),
     ];
-    let gap = 12.0;
-    let tw = ((w - gap * 3.0) / 4.0).clamp(120.0, 220.0);
-    for (k, (label, id, icon)) in tiles.into_iter().enumerate() {
-        let r = Rect::from_min_size(pos2(x0 + k as f32 * (tw + gap), y), vec2(tw, 64.0));
+    for (k, (label, id, icon)) in secondary_actions.into_iter().enumerate() {
+        let r = Rect::from_min_size(pos2(x0 + k as f32 * (hero_w + gap), y), vec2(hero_w, strip_h));
         let resp = ui.interact(r, egui::Id::unique(("home-tile", id)), Sense::click());
-        p.rect_filled(r, 8.0, if resp.hovered() { t.hover } else { t.panel_bg });
-        p.rect_stroke(r, 8.0, Stroke::new(1.0, if resp.hovered() { t.accent } else { t.separator }), StrokeKind::Inside);
-        let ir = Rect::from_center_size(pos2(r.min.x + 30.0, r.center().y), vec2(32.0, 32.0));
-        p.rect_filled(ir, 7.0, t.accent.gamma_multiply(0.18));
-        icons::paint(p, ir.shrink(8.0), icon, t.accent);
-        p.with_clip_rect(r.shrink(2.0)).text(pos2(ir.max.x + 12.0, r.center().y), Align2::LEFT_CENTER, tr(label), Tokens::medium(12.5), t.text);
+        p.rect_filled(r, t.radius, if resp.hovered() { t.hover } else { t.panel_bg });
+        p.rect_stroke(r, t.radius, Stroke::new(1.0, if resp.hovered() { t.accent } else { t.separator }), StrokeKind::Inside);
+        icons::paint(p, Rect::from_center_size(pos2(r.min.x + 22.0, r.center().y), vec2(15.0, 15.0)), icon, t.icon);
+        let max_tw = (r.max.x - (r.min.x + 38.0) - 12.0).max(40.0);
+        widgets::text_fit(p, pos2(r.min.x + 38.0, r.center().y), Align2::LEFT_CENTER, tr(label), Tokens::medium(12.5), max_tw, t.text);
+        crate::a11y::button(&resp, tr(label), ui.is_enabled());
+        widgets::focus_outline(ui, &resp, &t);
         app.auto.add(&format!("home.{id}"), r, label);
         if resp.clicked() {
             if id == "templates" {
@@ -380,11 +445,11 @@ fn home_page(
             }
         }
     }
-    y += 64.0 + 36.0;
+    y += strip_h + 28.0;
 
     // Recent: heading, filter, clear.
     p.text(pos2(x0, y + 12.0), Align2::LEFT_CENTER, tr("Recent"), Tokens::semibold(17.0), t.tab_text_active);
-    let entries = recent_entries(&app.session.prefs);
+    let entries = cached_recent_entries(ctx, &app.session.prefs);
     let fid = egui::Id::unique("home-filter");
     let mut filter: String = ctx.data(|d| d.get_temp(fid)).unwrap_or_default();
     let fr = Rect::from_min_size(pos2(x0 + w - 240.0, y), vec2(240.0, 26.0));
@@ -597,7 +662,7 @@ mod tests {
             "home.file.open",
             "home.app.newComp",
             "home.file.openDemoProject",
-            "home.help.discord",
+            "home.help.appPage",
             "home.help.github",
             "home.recent.0",
             "home.filter",
@@ -609,6 +674,7 @@ mod tests {
         ] {
             assert!(app.auto.find(id).is_some(), "{id}");
         }
+        assert!(app.auto.find("home.help.discord").is_none());
     }
 
     #[test]

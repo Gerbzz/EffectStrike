@@ -41,15 +41,16 @@ fn click(h: &mut Harness<'_, EffectcraftApp>, id: &str) {
     h.run_steps(2);
 }
 
-/// #581: the header's Discord pill fits its label with even padding (it was a fixed 104 px with
-/// the text at its left).
+/// Upstream ArtCraft Discord chrome is removed; EffectStrike brand & link controls sit cleanly
+/// in the header with zero overlap.
 #[test]
-fn discord_pill_fits_its_label() {
+fn header_omits_discord_pill_and_keeps_brand_controls() {
     let h = harness();
-    let e = h.state().auto.find("header.discord").expect("the Discord pill").clone();
-    let text = h.ctx.fonts_mut(|f| f.layout_no_wrap("Discord".into(), effectcraft_ui_egui::theme::Tokens::semibold(12.0), egui::Color32::WHITE).size().x);
-    // Padding 10, the 14 px icon, a 6 px gap, the text, padding 12.
-    assert!((e.rect[2] - (text + 42.0)).abs() < 0.5, "{} for a {text} px label", e.rect[2]);
+    assert!(h.state().auto.find("header.discord").is_none(), "header.discord should be removed");
+    let about = h.state().auto.find("header.about").expect("header.about");
+    assert_eq!(about.label, "About EffectStrike");
+    assert!(h.state().auto.find("header.appearance").is_some());
+    assert!(h.state().auto.find("header.github").is_some());
 }
 
 /// Each of the six newer panels has its own Window-menu row, and running that row's command

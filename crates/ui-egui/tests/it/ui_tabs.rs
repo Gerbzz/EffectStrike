@@ -186,20 +186,21 @@ fn preview_divider(h: &Harness<'_, EffectcraftApp>) -> egui::Rect {
         .expect("a gutter between Preview and Properties")
 }
 
-/// Default's right column: a short Preview frame (46 points of body) and the Properties frame
-/// below it taking the rest of the column, at any window height.
+/// Default's right column: a compact Preview frame (166 points of body so transport and key
+/// options are visible without clipping the next row) and the Properties frame below it taking
+/// the rest of the column, at any window height.
 #[test]
 fn the_default_preview_frame_is_short_and_properties_takes_the_rest() {
     let (mut h, _, _) = harness();
     let body = |h: &Harness<'_, EffectcraftApp>| rect(h, "panel.Preview").height();
-    assert!((body(&h) - 46.0).abs() < 1.5, "Preview {}", body(&h));
+    assert!((body(&h) - 166.0).abs() < 1.5, "Preview {}", body(&h));
     let props = rect(&h, "panel.Properties");
     assert!(props.height() > 300.0, "Properties {props:?}");
     // A taller window gives the room to Properties.
     let size = h.ctx.content_rect().size();
     h.set_size(size + egui::vec2(0.0, 200.0));
     h.run_steps(3);
-    assert!((body(&h) - 46.0).abs() < 1.5, "Preview {}", body(&h));
+    assert!((body(&h) - 166.0).abs() < 1.5, "Preview {}", body(&h));
     assert!((rect(&h, "panel.Properties").height() - props.height() - 200.0).abs() < 2.0);
 }
 

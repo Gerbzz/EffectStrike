@@ -26,7 +26,7 @@ public static class StrikeWindowBounds {
 }
 '@
 
-function Request-NativeScreenshot([int]$Port, [string]$Path) {
+function Request-NativeScreenshot([int]$Port, [string]$Token, [string]$Path) {
     $client = [System.Net.Sockets.TcpClient]::new()
     try {
         $client.ReceiveTimeout = 15000
@@ -35,10 +35,24 @@ function Request-NativeScreenshot([int]$Port, [string]$Path) {
         if (!$connect.Wait(3000)) { throw 'Native control channel connection timed out.' }
         $connect.GetAwaiter().GetResult()
         $stream = $client.GetStream()
+        $reader = [System.IO.StreamReader]::new($stream)
+
+        # Mandatory v0.27+ control-server auth handshake (apps/effectcraft/src/control_server.rs).
+        $authRequest = @{ id = 0; method = 'auth'; params = @{ token = $Token } } | ConvertTo-Json -Depth 4 -Compress
+        $authBytes = [System.Text.Encoding]::UTF8.GetBytes($authRequest + "`n")
+        $stream.Write($authBytes, 0, $authBytes.Length)
+        $stream.Flush()
+        $authLine = $reader.ReadLine()
+        if ($null -eq $authLine) { throw 'Native editor closed the control connection during auth handshake.' }
+        $authReply = $authLine | ConvertFrom-Json
+        if ($authReply.id -ne 0 -or $authReply.ok -ne $true) {
+            throw "Native control channel auth handshake failed: $($authReply.error)"
+        }
+
         $request = @{ id = 1; method = 'ui.screenshot'; params = @{ path = $Path } } | ConvertTo-Json -Depth 4 -Compress
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($request + "`n")
         $stream.Write($bytes, 0, $bytes.Length)
-        $reader = [System.IO.StreamReader]::new($stream)
+        $stream.Flush()
         $line = $reader.ReadLine()
         if ($null -eq $line) { throw 'Native editor closed the screenshot control connection.' }
         $reply = $line | ConvertFrom-Json
@@ -71,13 +85,23 @@ $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopba
 $listener.Start()
 $controlPort = $listener.LocalEndpoint.Port
 $listener.Stop()
+
+# Generate a fresh 64-hex per-run control token and isolate config state for deterministic CI.
+$tokenBytes = [byte[]]::new(32)
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($tokenBytes) } finally { $rng.Dispose() }
+$controlToken = ($tokenBytes | ForEach-Object { $_.ToString('x2') }) -join ''
+$configDir = Join-Path $directory 'config'
+New-Item -ItemType Directory -Force -Path $configDir | Out-Null
+
 $start = [System.Diagnostics.ProcessStartInfo]::new($binary)
-$start.ArgumentList.Add('--control')
-$start.ArgumentList.Add([string]$controlPort)
-$start.ArgumentList.Add($document)
+$escapedDoc = $document.Replace('"', '\"')
+$start.Arguments = "--control $controlPort `"$escapedDoc`""
 $start.UseShellExecute = $false
 $start.RedirectStandardOutput = $false
 $start.RedirectStandardError = $false
+$start.EnvironmentVariables['EFFECTCRAFT_CONTROL_TOKEN'] = $controlToken
+$start.EnvironmentVariables['EFFECTCRAFT_CONFIG_DIR'] = $configDir
 $process = [System.Diagnostics.Process]::Start($start)
 if ($null -eq $process) { throw 'Windows did not start the editor process.' }
 $clock = [System.Diagnostics.Stopwatch]::StartNew()
@@ -117,7 +141,7 @@ try {
                 if ($null -ne $bitmap) { $bitmap.Dispose(); $bitmap = $null }
                 $nativePath = Join-Path $directory 'editor-native-candidate.png'
                 try {
-                    $reply = Request-NativeScreenshot $controlPort $nativePath
+                    $reply = Request-NativeScreenshot $controlPort $controlToken $nativePath
                 }
                 catch {
                     $status['last_control_error'] = $_.Exception.Message
@@ -139,8 +163,13 @@ try {
                 $pixels = Measure-EditorPixels $bitmap
                 $status['pixels'] = $pixels
                 if ($pixels.non_dark -ge 200 -and $pixels.blue_comp -ge 80 -and $pixels.distinct_colors -ge 8) {
+                    $crashFiles = @(Get-ChildItem -LiteralPath $configDir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'crash|panic' })
+                    if ($crashFiles.Count -gt 0) {
+                        throw "Crash/panic artifact detected during startup: $($crashFiles[0].FullName)"
+                    }
                     Copy-Item -LiteralPath $nativePath -Destination (Join-Path $directory 'editor.png') -Force
                     $status['capture'] = 'content_verified'
+                    $status['crash_reports'] = 0
                     $status['content_ready_at_seconds'] = [Math]::Round($clock.Elapsed.TotalSeconds, 1)
                     $status | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $directory 'desktop-status.json')
                     return
